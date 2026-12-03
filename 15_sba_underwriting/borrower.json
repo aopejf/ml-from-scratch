@@ -1,0 +1,22 @@
+{
+  "note": "This borrower is made up. No real business, person or loan application is behind these numbers.",
+  "deal": "A buyer asks for an SBA 7(a) loan to buy an existing express car wash, land and building included.",
+  "request": {"loan": 1000000, "annual_rate": 0.105, "term_months": 300},
+  "uses": {"purchase_price": 1300000, "closing_costs_and_working_capital": 50000},
+  "history": [
+    {"year": 2023, "revenue": 492000, "washing_costs": 110700, "labour": 138000, "repairs": 24000,
+     "insurance_and_property_tax": 33000, "marketing": 12000, "admin": 14000},
+    {"year": 2024, "revenue": 518000, "washing_costs": 114000, "labour": 144000, "repairs": 31000,
+     "insurance_and_property_tax": 34500, "marketing": 13000, "admin": 14500},
+    {"year": 2025, "revenue": 540000, "washing_costs": 118800, "labour": 150000, "repairs": 34000,
+     "insurance_and_property_tax": 36000, "marketing": 14000, "admin": 16000}
+  ],
+  "household": {"owner_salary_from_the_wash": 60000, "other_income": 58000, "living_costs": 62000,
+                "personal_debt_payments": 27600},
+  "collateral": [
+    {"asset": "Land and building", "appraised": 850000, "counted_at": 0.75},
+    {"asset": "Wash equipment", "appraised": 300000, "counted_at": 0.50}
+  ],
+  "policy": {"min_dscr": 1.25, "min_dscr_under_stress": 1.00, "stress_revenue_change": -0.15,
+             "stress_rate_rise": 0.02, "round_offer_down_to": 25000}
+}

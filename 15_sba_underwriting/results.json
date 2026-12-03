@@ -1,0 +1,500 @@
+{
+  "source": "SBA 7(a) loan records for fiscal 2000 to 2019, as of 30 September 2026. The borrower is made up.",
+  "assumptions": {
+    "loan": 1000000,
+    "annual_rate": 0.105,
+    "term_months": 300,
+    "min_dscr": 1.25,
+    "min_dscr_under_stress": 1.0,
+    "stress_revenue_change": -0.15,
+    "stress_rate_rise": 0.02,
+    "round_offer_down_to": 25000
+  },
+  "history": {
+    "term_on_file": {
+      "exactly_300_months": {
+        "loans": 36842,
+        "charged_off": 35,
+        "charge_off_rate": 0.0009500027142934695
+      },
+      "from_288_to_299_months": {
+        "loans": 3721,
+        "charged_off": 190,
+        "charge_off_rate": 0.05106154259607632
+      },
+      "comparable_charged_off": {
+        "loans": 295,
+        "round_term": 2,
+        "share_round_term": 0.006779661016949152,
+        "share_20_years_or_more": 0.2983050847457627
+      },
+      "comparable_paid_or_open": {
+        "loans": 1092,
+        "round_term": 622,
+        "share_round_term": 0.5695970695970696,
+        "share_20_years_or_more": 0.7481684981684982
+      }
+    },
+    "base_charge_off_rate_margin": 0.021535933768553055,
+    "car_wash_place": {
+      "place": 91,
+      "industries": 158
+    },
+    "loans": 1236084,
+    "loans_paid_out": 1087020,
+    "car_wash_loans_paid_out": 5141,
+    "seasoned": {
+      "car_washes": {
+        "loans": 3445,
+        "charged_off": 708,
+        "charge_off_rate": 0.20551523947750364,
+        "dollar_loss_rate": 0.11618922201693381
+      },
+      "other_industries": {
+        "loans": 729042,
+        "charged_off": 152801,
+        "charge_off_rate": 0.20959149129954105,
+        "dollar_loss_rate": 0.1055697992639333
+      }
+    },
+    "car_washes_by_year": [
+      {
+        "approval_fy": 2000,
+        "loans": 257,
+        "charge_off_rate": 0.14396887159533073,
+        "seasoned": 1
+      },
+      {
+        "approval_fy": 2001,
+        "loans": 214,
+        "charge_off_rate": 0.1261682242990654,
+        "seasoned": 1
+      },
+      {
+        "approval_fy": 2002,
+        "loans": 327,
+        "charge_off_rate": 0.11926605504587157,
+        "seasoned": 1
+      },
+      {
+        "approval_fy": 2003,
+        "loans": 311,
+        "charge_off_rate": 0.14469453376205788,
+        "seasoned": 1
+      },
+      {
+        "approval_fy": 2004,
+        "loans": 417,
+        "charge_off_rate": 0.18944844124700239,
+        "seasoned": 1
+      },
+      {
+        "approval_fy": 2005,
+        "loans": 363,
+        "charge_off_rate": 0.26721763085399447,
+        "seasoned": 1
+      },
+      {
+        "approval_fy": 2006,
+        "loans": 338,
+        "charge_off_rate": 0.3165680473372781,
+        "seasoned": 1
+      },
+      {
+        "approval_fy": 2007,
+        "loans": 307,
+        "charge_off_rate": 0.4201954397394137,
+        "seasoned": 1
+      },
+      {
+        "approval_fy": 2008,
+        "loans": 246,
+        "charge_off_rate": 0.3252032520325203,
+        "seasoned": 1
+      },
+      {
+        "approval_fy": 2009,
+        "loans": 166,
+        "charge_off_rate": 0.15060240963855423,
+        "seasoned": 1
+      },
+      {
+        "approval_fy": 2010,
+        "loans": 164,
+        "charge_off_rate": 0.11585365853658537,
+        "seasoned": 1
+      },
+      {
+        "approval_fy": 2011,
+        "loans": 171,
+        "charge_off_rate": 0.07017543859649122,
+        "seasoned": 1
+      },
+      {
+        "approval_fy": 2012,
+        "loans": 164,
+        "charge_off_rate": 0.07317073170731707,
+        "seasoned": 1
+      },
+      {
+        "approval_fy": 2013,
+        "loans": 173,
+        "charge_off_rate": 0.03468208092485549,
+        "seasoned": 0
+      },
+      {
+        "approval_fy": 2014,
+        "loans": 212,
+        "charge_off_rate": 0.04245283018867924,
+        "seasoned": 0
+      },
+      {
+        "approval_fy": 2015,
+        "loans": 240,
+        "charge_off_rate": 0.0625,
+        "seasoned": 0
+      },
+      {
+        "approval_fy": 2016,
+        "loans": 270,
+        "charge_off_rate": 0.04814814814814815,
+        "seasoned": 0
+      },
+      {
+        "approval_fy": 2017,
+        "loans": 283,
+        "charge_off_rate": 0.038869257950530034,
+        "seasoned": 0
+      },
+      {
+        "approval_fy": 2018,
+        "loans": 262,
+        "charge_off_rate": 0.03435114503816794,
+        "seasoned": 0
+      },
+      {
+        "approval_fy": 2019,
+        "loans": 256,
+        "charge_off_rate": 0.01953125,
+        "seasoned": 0
+      }
+    ],
+    "all_loans_by_year": [
+      {
+        "approval_fy": 2000,
+        "loans": 37600,
+        "charge_off_rate": 0.14773936170212765
+      },
+      {
+        "approval_fy": 2001,
+        "loans": 37323,
+        "charge_off_rate": 0.14588859416445624
+      },
+      {
+        "approval_fy": 2002,
+        "loans": 45184,
+        "charge_off_rate": 0.13440598441926346
+      },
+      {
+        "approval_fy": 2003,
+        "loans": 59119,
+        "charge_off_rate": 0.15385916541213485
+      },
+      {
+        "approval_fy": 2004,
+        "loans": 71283,
+        "charge_off_rate": 0.18464430509378113
+      },
+      {
+        "approval_fy": 2005,
+        "loans": 84436,
+        "charge_off_rate": 0.24486001231702118
+      },
+      {
+        "approval_fy": 2006,
+        "loans": 86570,
+        "charge_off_rate": 0.3209887951946402
+      },
+      {
+        "approval_fy": 2007,
+        "loans": 88270,
+        "charge_off_rate": 0.36713492692874133
+      },
+      {
+        "approval_fy": 2008,
+        "loans": 61636,
+        "charge_off_rate": 0.3026964760854046
+      },
+      {
+        "approval_fy": 2009,
+        "loans": 36636,
+        "charge_off_rate": 0.1471776394802926
+      },
+      {
+        "approval_fy": 2010,
+        "loans": 39913,
+        "charge_off_rate": 0.09189988224388045
+      },
+      {
+        "approval_fy": 2011,
+        "loans": 45628,
+        "charge_off_rate": 0.06897080739896555
+      },
+      {
+        "approval_fy": 2012,
+        "loans": 38889,
+        "charge_off_rate": 0.06284553472704364
+      },
+      {
+        "approval_fy": 2013,
+        "loans": 40416,
+        "charge_off_rate": 0.059926761678543154
+      },
+      {
+        "approval_fy": 2014,
+        "loans": 45962,
+        "charge_off_rate": 0.06400939906879596
+      },
+      {
+        "approval_fy": 2015,
+        "loans": 55421,
+        "charge_off_rate": 0.06878259143645911
+      },
+      {
+        "approval_fy": 2016,
+        "loans": 56789,
+        "charge_off_rate": 0.07239077990455899
+      },
+      {
+        "approval_fy": 2017,
+        "loans": 56079,
+        "charge_off_rate": 0.07842507890654256
+      },
+      {
+        "approval_fy": 2018,
+        "loans": 54195,
+        "charge_off_rate": 0.08124365716394501
+      },
+      {
+        "approval_fy": 2019,
+        "loans": 45671,
+        "charge_off_rate": 0.07021961419719297
+      }
+    ],
+    "loss_rates": {
+      "base": {
+        "years": "Approved FY2000 to FY2012",
+        "loans": 1387,
+        "charged_off": 295,
+        "charge_off_rate": 0.21268925739005046,
+        "loss_when_charged_off": 0.5961511915517722,
+        "expected_loss_rate": 0.12679495422334014,
+        "dollar_loss_rate": 0.12778392483184883,
+        "guaranteed_share": 0.7520458541707978
+      },
+      "calm": {
+        "years": "Approved FY2000 to FY2004 and FY2009 to FY2012",
+        "loans": 953,
+        "charged_off": 135,
+        "charge_off_rate": 0.1416579223504722,
+        "loss_when_charged_off": 0.5466636014698195,
+        "expected_loss_rate": 0.07743923000884116,
+        "dollar_loss_rate": 0.0776409381684638,
+        "guaranteed_share": 0.7573986934322902
+      },
+      "stress": {
+        "years": "Approved FY2005 to FY2008",
+        "loans": 434,
+        "charged_off": 160,
+        "charge_off_rate": 0.3686635944700461,
+        "loss_when_charged_off": 0.6379063456834196,
+        "expected_loss_rate": 0.23517284633490126,
+        "dollar_loss_rate": 0.22450715878377295,
+        "guaranteed_share": 0.7417205034358678
+      }
+    },
+    "comparable_still_open": 40,
+    "comparable_lost_more_than_approved": 9,
+    "timing": {
+      "charged_off": 295,
+      "share_by_end_of_year_7": 0.28135593220338984,
+      "share_by_end_of_year_14": 0.9322033898305084,
+      "median_years": 8.66255989048597,
+      "median_years_calm": 8.709103353867214,
+      "median_years_stress": 8.635181382614647
+    },
+    "charge_offs_by_year_of_loan": [
+      {
+        "year_of_loan": 2,
+        "charged_off": 2
+      },
+      {
+        "year_of_loan": 3,
+        "charged_off": 3
+      },
+      {
+        "year_of_loan": 4,
+        "charged_off": 14
+      },
+      {
+        "year_of_loan": 5,
+        "charged_off": 22
+      },
+      {
+        "year_of_loan": 6,
+        "charged_off": 18
+      },
+      {
+        "year_of_loan": 7,
+        "charged_off": 24
+      },
+      {
+        "year_of_loan": 8,
+        "charged_off": 41
+      },
+      {
+        "year_of_loan": 9,
+        "charged_off": 37
+      },
+      {
+        "year_of_loan": 10,
+        "charged_off": 20
+      },
+      {
+        "year_of_loan": 11,
+        "charged_off": 32
+      },
+      {
+        "year_of_loan": 12,
+        "charged_off": 22
+      },
+      {
+        "year_of_loan": 13,
+        "charged_off": 21
+      },
+      {
+        "year_of_loan": 14,
+        "charged_off": 19
+      },
+      {
+        "year_of_loan": 15,
+        "charged_off": 6
+      },
+      {
+        "year_of_loan": 16,
+        "charged_off": 6
+      },
+      {
+        "year_of_loan": 17,
+        "charged_off": 3
+      },
+      {
+        "year_of_loan": 18,
+        "charged_off": 1
+      },
+      {
+        "year_of_loan": 19,
+        "charged_off": 3
+      },
+      {
+        "year_of_loan": 21,
+        "charged_off": 1
+      }
+    ]
+  },
+  "request": {
+    "loan": 1000000,
+    "monthly_payment": 9441.817051545137,
+    "annual_payments": 113301.80461854165,
+    "cash_by_year": {
+      "2023": 160300.0,
+      "2024": 167000.0,
+      "2025": 171200.0
+    },
+    "cash_under_stress": 108020.0,
+    "dscr_by_year": {
+      "2023": 1.4148053558342635,
+      "2024": 1.4739394536763692,
+      "2025": 1.5110085896370922
+    },
+    "dscr": {
+      "as_it_trades": 1.5110085896370922,
+      "revenue_down": 0.9533828729707868,
+      "rate_up": 1.3084433934502482,
+      "both": 0.8255727532739242
+    },
+    "global_dscr": 1.6124704762660091,
+    "collateral_counted": 787500.0,
+    "collateral_cover": 0.7875,
+    "buyer_cash_needed": 350000
+  },
+  "decision": {
+    "decision": "counteroffer",
+    "loan": 825000,
+    "largest_loan": 825572.7532739241
+  },
+  "offer": {
+    "loan": 825000,
+    "monthly_payment": 7789.499067524737,
+    "annual_payments": 93473.98881029684,
+    "cash_by_year": {
+      "2023": 160300.0,
+      "2024": 167000.0,
+      "2025": 171200.0
+    },
+    "cash_under_stress": 108020.0,
+    "dscr_by_year": {
+      "2023": 1.7149155828294105,
+      "2024": 1.7865932771834783,
+      "2025": 1.8315255631964757
+    },
+    "dscr": {
+      "as_it_trades": 1.8315255631964757,
+      "revenue_down": 1.155615603600954,
+      "rate_up": 1.5859919920609071,
+      "both": 1.0006942463926356
+    },
+    "global_dscr": 1.8765384888407806,
+    "collateral_counted": 787500.0,
+    "collateral_cover": 0.9545454545454546,
+    "buyer_cash_needed": 525000
+  },
+  "expected_loss": {
+    "base": {
+      "on_request": {
+        "total": 126794.95422334014,
+        "sba": 95355.61965343905,
+        "lender": 31439.334569901097
+      },
+      "on_decision": {
+        "total": 104605.83723425562,
+        "sba": 78668.38621408722,
+        "lender": 25937.451020168406
+      }
+    },
+    "calm": {
+      "on_request": {
+        "total": 77439.23000884117,
+        "sba": 58652.371629098896,
+        "lender": 18786.858379742273
+      },
+      "on_decision": {
+        "total": 63887.364757293966,
+        "sba": 48388.206594006595,
+        "lender": 15499.158163287375
+      }
+    },
+    "stress": {
+      "on_request": {
+        "total": 235172.84633490126,
+        "sba": 174432.52197796895,
+        "lender": 60740.32435693232
+      },
+      "on_decision": {
+        "total": 194017.59822629354,
+        "sba": 143906.83063182438,
+        "lender": 50110.76759446916
+      }
+    }
+  }
+}
