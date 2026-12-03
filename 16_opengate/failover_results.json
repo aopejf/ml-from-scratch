@@ -1,0 +1,1294 @@
+{
+ "what_this_is": "A rehearsal on one computer with a simulated clock. Not a drill on Azure.",
+ "chain": {
+  "sites": 27,
+  "members": 60000,
+  "equipment_readings_per_second": 216.0,
+  "equipment_readings_per_day": 18662400.0,
+  "washes_on_a_saturday": 17550,
+  "washes_in_the_peak_hour": 1773
+ },
+ "sites_keep_acknowledged_events": {
+  "settings": {
+   "seconds": 900,
+   "region_fails_at": 300,
+   "replica_lag_seconds": 5,
+   "probe_every_seconds": 10,
+   "failed_probes_before_switching": 3,
+   "promotion_seconds": 60,
+   "acknowledged_events_each_site_keeps": 5000,
+   "events_the_cloud_takes_per_second": 1000,
+   "signups_per_hour": 120,
+   "sites": 27
+  },
+  "events_per_second": 216.5,
+  "events_sent": 194863,
+  "events_held_at_the_end": 194863,
+  "events_lost": 0,
+  "events_still_waiting_at_the_end": 0,
+  "events_applied_twice": 0,
+  "events_sent_again_after_the_switch": 1088,
+  "events_region_a_never_copied": 1088,
+  "seconds_until_the_outage_was_noticed": 20,
+  "seconds_until_writes_were_accepted_again": 80,
+  "seconds_until_every_site_had_caught_up": 103,
+  "most_events_waiting_at_once": 17311,
+  "gate_lookups": 463,
+  "gate_lookups_with_no_answer": 2,
+  "signups_accepted": 22,
+  "signups_refused_during_the_outage": 3,
+  "signups_lost": 0,
+  "signups_lost_in_an_average_outage": 0.17
+ },
+ "sites_forget_acknowledged_events": {
+  "settings": {
+   "seconds": 900,
+   "region_fails_at": 300,
+   "replica_lag_seconds": 5,
+   "probe_every_seconds": 10,
+   "failed_probes_before_switching": 3,
+   "promotion_seconds": 60,
+   "acknowledged_events_each_site_keeps": 0,
+   "events_the_cloud_takes_per_second": 1000,
+   "signups_per_hour": 120,
+   "sites": 27
+  },
+  "events_per_second": 216.5,
+  "events_sent": 194863,
+  "events_held_at_the_end": 193775,
+  "events_lost": 1088,
+  "events_still_waiting_at_the_end": 0,
+  "events_applied_twice": 0,
+  "events_sent_again_after_the_switch": 0,
+  "events_region_a_never_copied": 1088,
+  "seconds_until_the_outage_was_noticed": 20,
+  "seconds_until_writes_were_accepted_again": 80,
+  "seconds_until_every_site_had_caught_up": 102,
+  "most_events_waiting_at_once": 17311,
+  "gate_lookups": 463,
+  "gate_lookups_with_no_answer": 2,
+  "signups_accepted": 22,
+  "signups_refused_during_the_outage": 3,
+  "signups_lost": 0,
+  "signups_lost_in_an_average_outage": 0.17
+ },
+ "gate_speed_on_this_computer": {
+  "members": 60000,
+  "lookups": 20000,
+  "answers": {
+   "open": 14831,
+   "pay": 4875,
+   "attendant": 294
+  },
+  "median_ms": 0.013,
+  "p95_ms": 0.016,
+  "p99_ms": 0.026
+ },
+ "timeline": [
+  {
+   "second": 240,
+   "waiting": 0,
+   "held": 52167
+  },
+  {
+   "second": 241,
+   "waiting": 0,
+   "held": 52383
+  },
+  {
+   "second": 242,
+   "waiting": 0,
+   "held": 52599
+  },
+  {
+   "second": 243,
+   "waiting": 0,
+   "held": 52816
+  },
+  {
+   "second": 244,
+   "waiting": 0,
+   "held": 53032
+  },
+  {
+   "second": 245,
+   "waiting": 0,
+   "held": 53248
+  },
+  {
+   "second": 246,
+   "waiting": 0,
+   "held": 53464
+  },
+  {
+   "second": 247,
+   "waiting": 0,
+   "held": 53680
+  },
+  {
+   "second": 248,
+   "waiting": 0,
+   "held": 53896
+  },
+  {
+   "second": 249,
+   "waiting": 0,
+   "held": 54113
+  },
+  {
+   "second": 250,
+   "waiting": 0,
+   "held": 54330
+  },
+  {
+   "second": 251,
+   "waiting": 0,
+   "held": 54546
+  },
+  {
+   "second": 252,
+   "waiting": 0,
+   "held": 54763
+  },
+  {
+   "second": 253,
+   "waiting": 0,
+   "held": 54979
+  },
+  {
+   "second": 254,
+   "waiting": 0,
+   "held": 55195
+  },
+  {
+   "second": 255,
+   "waiting": 0,
+   "held": 55412
+  },
+  {
+   "second": 256,
+   "waiting": 0,
+   "held": 55628
+  },
+  {
+   "second": 257,
+   "waiting": 0,
+   "held": 55845
+  },
+  {
+   "second": 258,
+   "waiting": 0,
+   "held": 56061
+  },
+  {
+   "second": 259,
+   "waiting": 0,
+   "held": 56277
+  },
+  {
+   "second": 260,
+   "waiting": 0,
+   "held": 56494
+  },
+  {
+   "second": 261,
+   "waiting": 0,
+   "held": 56710
+  },
+  {
+   "second": 262,
+   "waiting": 0,
+   "held": 56927
+  },
+  {
+   "second": 263,
+   "waiting": 0,
+   "held": 57144
+  },
+  {
+   "second": 264,
+   "waiting": 0,
+   "held": 57361
+  },
+  {
+   "second": 265,
+   "waiting": 0,
+   "held": 57578
+  },
+  {
+   "second": 266,
+   "waiting": 0,
+   "held": 57794
+  },
+  {
+   "second": 267,
+   "waiting": 0,
+   "held": 58010
+  },
+  {
+   "second": 268,
+   "waiting": 0,
+   "held": 58228
+  },
+  {
+   "second": 269,
+   "waiting": 0,
+   "held": 58445
+  },
+  {
+   "second": 270,
+   "waiting": 0,
+   "held": 58661
+  },
+  {
+   "second": 271,
+   "waiting": 0,
+   "held": 58877
+  },
+  {
+   "second": 272,
+   "waiting": 0,
+   "held": 59094
+  },
+  {
+   "second": 273,
+   "waiting": 0,
+   "held": 59311
+  },
+  {
+   "second": 274,
+   "waiting": 0,
+   "held": 59528
+  },
+  {
+   "second": 275,
+   "waiting": 0,
+   "held": 59744
+  },
+  {
+   "second": 276,
+   "waiting": 0,
+   "held": 59962
+  },
+  {
+   "second": 277,
+   "waiting": 0,
+   "held": 60179
+  },
+  {
+   "second": 278,
+   "waiting": 0,
+   "held": 60396
+  },
+  {
+   "second": 279,
+   "waiting": 0,
+   "held": 60613
+  },
+  {
+   "second": 280,
+   "waiting": 0,
+   "held": 60830
+  },
+  {
+   "second": 281,
+   "waiting": 0,
+   "held": 61046
+  },
+  {
+   "second": 282,
+   "waiting": 0,
+   "held": 61263
+  },
+  {
+   "second": 283,
+   "waiting": 0,
+   "held": 61479
+  },
+  {
+   "second": 284,
+   "waiting": 0,
+   "held": 61696
+  },
+  {
+   "second": 285,
+   "waiting": 0,
+   "held": 61912
+  },
+  {
+   "second": 286,
+   "waiting": 0,
+   "held": 62128
+  },
+  {
+   "second": 287,
+   "waiting": 0,
+   "held": 62345
+  },
+  {
+   "second": 288,
+   "waiting": 0,
+   "held": 62561
+  },
+  {
+   "second": 289,
+   "waiting": 0,
+   "held": 62778
+  },
+  {
+   "second": 290,
+   "waiting": 0,
+   "held": 62994
+  },
+  {
+   "second": 291,
+   "waiting": 0,
+   "held": 63210
+  },
+  {
+   "second": 292,
+   "waiting": 0,
+   "held": 63427
+  },
+  {
+   "second": 293,
+   "waiting": 0,
+   "held": 63644
+  },
+  {
+   "second": 294,
+   "waiting": 0,
+   "held": 63862
+  },
+  {
+   "second": 295,
+   "waiting": 0,
+   "held": 64078
+  },
+  {
+   "second": 296,
+   "waiting": 0,
+   "held": 64297
+  },
+  {
+   "second": 297,
+   "waiting": 0,
+   "held": 64514
+  },
+  {
+   "second": 298,
+   "waiting": 0,
+   "held": 64731
+  },
+  {
+   "second": 299,
+   "waiting": 0,
+   "held": 64950
+  },
+  {
+   "second": 300,
+   "waiting": 216,
+   "held": 64950
+  },
+  {
+   "second": 301,
+   "waiting": 432,
+   "held": 64950
+  },
+  {
+   "second": 302,
+   "waiting": 648,
+   "held": 64950
+  },
+  {
+   "second": 303,
+   "waiting": 864,
+   "held": 64950
+  },
+  {
+   "second": 304,
+   "waiting": 1080,
+   "held": 64950
+  },
+  {
+   "second": 305,
+   "waiting": 1296,
+   "held": 64950
+  },
+  {
+   "second": 306,
+   "waiting": 1512,
+   "held": 64950
+  },
+  {
+   "second": 307,
+   "waiting": 1729,
+   "held": 64950
+  },
+  {
+   "second": 308,
+   "waiting": 1945,
+   "held": 64950
+  },
+  {
+   "second": 309,
+   "waiting": 2161,
+   "held": 64950
+  },
+  {
+   "second": 310,
+   "waiting": 2377,
+   "held": 64950
+  },
+  {
+   "second": 311,
+   "waiting": 2593,
+   "held": 64950
+  },
+  {
+   "second": 312,
+   "waiting": 2809,
+   "held": 64950
+  },
+  {
+   "second": 313,
+   "waiting": 3025,
+   "held": 64950
+  },
+  {
+   "second": 314,
+   "waiting": 3241,
+   "held": 64950
+  },
+  {
+   "second": 315,
+   "waiting": 3457,
+   "held": 64950
+  },
+  {
+   "second": 316,
+   "waiting": 3673,
+   "held": 64950
+  },
+  {
+   "second": 317,
+   "waiting": 3889,
+   "held": 64950
+  },
+  {
+   "second": 318,
+   "waiting": 4105,
+   "held": 64950
+  },
+  {
+   "second": 319,
+   "waiting": 4322,
+   "held": 64950
+  },
+  {
+   "second": 320,
+   "waiting": 4538,
+   "held": 63862
+  },
+  {
+   "second": 321,
+   "waiting": 4754,
+   "held": 63862
+  },
+  {
+   "second": 322,
+   "waiting": 4971,
+   "held": 63862
+  },
+  {
+   "second": 323,
+   "waiting": 5187,
+   "held": 63862
+  },
+  {
+   "second": 324,
+   "waiting": 5403,
+   "held": 63862
+  },
+  {
+   "second": 325,
+   "waiting": 5621,
+   "held": 63862
+  },
+  {
+   "second": 326,
+   "waiting": 5837,
+   "held": 63862
+  },
+  {
+   "second": 327,
+   "waiting": 6053,
+   "held": 63862
+  },
+  {
+   "second": 328,
+   "waiting": 6269,
+   "held": 63862
+  },
+  {
+   "second": 329,
+   "waiting": 6485,
+   "held": 63862
+  },
+  {
+   "second": 330,
+   "waiting": 6702,
+   "held": 63862
+  },
+  {
+   "second": 331,
+   "waiting": 6919,
+   "held": 63862
+  },
+  {
+   "second": 332,
+   "waiting": 7137,
+   "held": 63862
+  },
+  {
+   "second": 333,
+   "waiting": 7353,
+   "held": 63862
+  },
+  {
+   "second": 334,
+   "waiting": 7570,
+   "held": 63862
+  },
+  {
+   "second": 335,
+   "waiting": 7786,
+   "held": 63862
+  },
+  {
+   "second": 336,
+   "waiting": 8002,
+   "held": 63862
+  },
+  {
+   "second": 337,
+   "waiting": 8218,
+   "held": 63862
+  },
+  {
+   "second": 338,
+   "waiting": 8434,
+   "held": 63862
+  },
+  {
+   "second": 339,
+   "waiting": 8650,
+   "held": 63862
+  },
+  {
+   "second": 340,
+   "waiting": 8866,
+   "held": 63862
+  },
+  {
+   "second": 341,
+   "waiting": 9082,
+   "held": 63862
+  },
+  {
+   "second": 342,
+   "waiting": 9300,
+   "held": 63862
+  },
+  {
+   "second": 343,
+   "waiting": 9517,
+   "held": 63862
+  },
+  {
+   "second": 344,
+   "waiting": 9733,
+   "held": 63862
+  },
+  {
+   "second": 345,
+   "waiting": 9950,
+   "held": 63862
+  },
+  {
+   "second": 346,
+   "waiting": 10166,
+   "held": 63862
+  },
+  {
+   "second": 347,
+   "waiting": 10382,
+   "held": 63862
+  },
+  {
+   "second": 348,
+   "waiting": 10598,
+   "held": 63862
+  },
+  {
+   "second": 349,
+   "waiting": 10814,
+   "held": 63862
+  },
+  {
+   "second": 350,
+   "waiting": 11031,
+   "held": 63862
+  },
+  {
+   "second": 351,
+   "waiting": 11247,
+   "held": 63862
+  },
+  {
+   "second": 352,
+   "waiting": 11464,
+   "held": 63862
+  },
+  {
+   "second": 353,
+   "waiting": 11681,
+   "held": 63862
+  },
+  {
+   "second": 354,
+   "waiting": 11897,
+   "held": 63862
+  },
+  {
+   "second": 355,
+   "waiting": 12114,
+   "held": 63862
+  },
+  {
+   "second": 356,
+   "waiting": 12330,
+   "held": 63862
+  },
+  {
+   "second": 357,
+   "waiting": 12547,
+   "held": 63862
+  },
+  {
+   "second": 358,
+   "waiting": 12763,
+   "held": 63862
+  },
+  {
+   "second": 359,
+   "waiting": 12979,
+   "held": 63862
+  },
+  {
+   "second": 360,
+   "waiting": 13196,
+   "held": 63862
+  },
+  {
+   "second": 361,
+   "waiting": 13413,
+   "held": 63862
+  },
+  {
+   "second": 362,
+   "waiting": 13630,
+   "held": 63862
+  },
+  {
+   "second": 363,
+   "waiting": 13847,
+   "held": 63862
+  },
+  {
+   "second": 364,
+   "waiting": 14065,
+   "held": 63862
+  },
+  {
+   "second": 365,
+   "waiting": 14282,
+   "held": 63862
+  },
+  {
+   "second": 366,
+   "waiting": 14499,
+   "held": 63862
+  },
+  {
+   "second": 367,
+   "waiting": 14715,
+   "held": 63862
+  },
+  {
+   "second": 368,
+   "waiting": 14931,
+   "held": 63862
+  },
+  {
+   "second": 369,
+   "waiting": 15147,
+   "held": 63862
+  },
+  {
+   "second": 370,
+   "waiting": 15363,
+   "held": 63862
+  },
+  {
+   "second": 371,
+   "waiting": 15581,
+   "held": 63862
+  },
+  {
+   "second": 372,
+   "waiting": 15798,
+   "held": 63862
+  },
+  {
+   "second": 373,
+   "waiting": 16014,
+   "held": 63862
+  },
+  {
+   "second": 374,
+   "waiting": 16230,
+   "held": 63862
+  },
+  {
+   "second": 375,
+   "waiting": 16446,
+   "held": 63862
+  },
+  {
+   "second": 376,
+   "waiting": 16662,
+   "held": 63862
+  },
+  {
+   "second": 377,
+   "waiting": 16879,
+   "held": 63862
+  },
+  {
+   "second": 378,
+   "waiting": 17095,
+   "held": 63862
+  },
+  {
+   "second": 379,
+   "waiting": 17311,
+   "held": 63862
+  },
+  {
+   "second": 380,
+   "waiting": 16608,
+   "held": 64862
+  },
+  {
+   "second": 381,
+   "waiting": 15865,
+   "held": 65862
+  },
+  {
+   "second": 382,
+   "waiting": 15161,
+   "held": 66862
+  },
+  {
+   "second": 383,
+   "waiting": 14418,
+   "held": 67862
+  },
+  {
+   "second": 384,
+   "waiting": 13674,
+   "held": 68862
+  },
+  {
+   "second": 385,
+   "waiting": 12971,
+   "held": 69862
+  },
+  {
+   "second": 386,
+   "waiting": 12227,
+   "held": 70862
+  },
+  {
+   "second": 387,
+   "waiting": 11483,
+   "held": 71862
+  },
+  {
+   "second": 388,
+   "waiting": 10740,
+   "held": 72862
+  },
+  {
+   "second": 389,
+   "waiting": 10037,
+   "held": 73862
+  },
+  {
+   "second": 390,
+   "waiting": 9295,
+   "held": 74862
+  },
+  {
+   "second": 391,
+   "waiting": 8554,
+   "held": 75862
+  },
+  {
+   "second": 392,
+   "waiting": 7811,
+   "held": 76862
+  },
+  {
+   "second": 393,
+   "waiting": 7068,
+   "held": 77862
+  },
+  {
+   "second": 394,
+   "waiting": 6325,
+   "held": 78862
+  },
+  {
+   "second": 395,
+   "waiting": 5582,
+   "held": 79862
+  },
+  {
+   "second": 396,
+   "waiting": 4839,
+   "held": 80862
+  },
+  {
+   "second": 397,
+   "waiting": 4097,
+   "held": 81862
+  },
+  {
+   "second": 398,
+   "waiting": 3354,
+   "held": 82862
+  },
+  {
+   "second": 399,
+   "waiting": 2611,
+   "held": 83862
+  },
+  {
+   "second": 400,
+   "waiting": 1867,
+   "held": 84862
+  },
+  {
+   "second": 401,
+   "waiting": 1123,
+   "held": 85862
+  },
+  {
+   "second": 402,
+   "waiting": 379,
+   "held": 86862
+  },
+  {
+   "second": 403,
+   "waiting": 0,
+   "held": 87458
+  },
+  {
+   "second": 404,
+   "waiting": 0,
+   "held": 87676
+  },
+  {
+   "second": 405,
+   "waiting": 0,
+   "held": 87892
+  },
+  {
+   "second": 406,
+   "waiting": 0,
+   "held": 88108
+  },
+  {
+   "second": 407,
+   "waiting": 0,
+   "held": 88324
+  },
+  {
+   "second": 408,
+   "waiting": 0,
+   "held": 88543
+  },
+  {
+   "second": 409,
+   "waiting": 0,
+   "held": 88761
+  },
+  {
+   "second": 410,
+   "waiting": 0,
+   "held": 88978
+  },
+  {
+   "second": 411,
+   "waiting": 0,
+   "held": 89194
+  },
+  {
+   "second": 412,
+   "waiting": 0,
+   "held": 89410
+  },
+  {
+   "second": 413,
+   "waiting": 0,
+   "held": 89626
+  },
+  {
+   "second": 414,
+   "waiting": 0,
+   "held": 89843
+  },
+  {
+   "second": 415,
+   "waiting": 0,
+   "held": 90060
+  },
+  {
+   "second": 416,
+   "waiting": 0,
+   "held": 90276
+  },
+  {
+   "second": 417,
+   "waiting": 0,
+   "held": 90492
+  },
+  {
+   "second": 418,
+   "waiting": 0,
+   "held": 90708
+  },
+  {
+   "second": 419,
+   "waiting": 0,
+   "held": 90924
+  },
+  {
+   "second": 420,
+   "waiting": 0,
+   "held": 91141
+  },
+  {
+   "second": 421,
+   "waiting": 0,
+   "held": 91357
+  },
+  {
+   "second": 422,
+   "waiting": 0,
+   "held": 91575
+  },
+  {
+   "second": 423,
+   "waiting": 0,
+   "held": 91792
+  },
+  {
+   "second": 424,
+   "waiting": 0,
+   "held": 92008
+  },
+  {
+   "second": 425,
+   "waiting": 0,
+   "held": 92224
+  },
+  {
+   "second": 426,
+   "waiting": 0,
+   "held": 92441
+  },
+  {
+   "second": 427,
+   "waiting": 0,
+   "held": 92659
+  },
+  {
+   "second": 428,
+   "waiting": 0,
+   "held": 92875
+  },
+  {
+   "second": 429,
+   "waiting": 0,
+   "held": 93091
+  },
+  {
+   "second": 430,
+   "waiting": 0,
+   "held": 93307
+  },
+  {
+   "second": 431,
+   "waiting": 0,
+   "held": 93524
+  },
+  {
+   "second": 432,
+   "waiting": 0,
+   "held": 93740
+  },
+  {
+   "second": 433,
+   "waiting": 0,
+   "held": 93956
+  },
+  {
+   "second": 434,
+   "waiting": 0,
+   "held": 94174
+  },
+  {
+   "second": 435,
+   "waiting": 0,
+   "held": 94391
+  },
+  {
+   "second": 436,
+   "waiting": 0,
+   "held": 94607
+  },
+  {
+   "second": 437,
+   "waiting": 0,
+   "held": 94823
+  },
+  {
+   "second": 438,
+   "waiting": 0,
+   "held": 95040
+  },
+  {
+   "second": 439,
+   "waiting": 0,
+   "held": 95257
+  },
+  {
+   "second": 440,
+   "waiting": 0,
+   "held": 95473
+  },
+  {
+   "second": 441,
+   "waiting": 0,
+   "held": 95689
+  },
+  {
+   "second": 442,
+   "waiting": 0,
+   "held": 95905
+  },
+  {
+   "second": 443,
+   "waiting": 0,
+   "held": 96123
+  },
+  {
+   "second": 444,
+   "waiting": 0,
+   "held": 96339
+  },
+  {
+   "second": 445,
+   "waiting": 0,
+   "held": 96555
+  },
+  {
+   "second": 446,
+   "waiting": 0,
+   "held": 96773
+  },
+  {
+   "second": 447,
+   "waiting": 0,
+   "held": 96989
+  },
+  {
+   "second": 448,
+   "waiting": 0,
+   "held": 97205
+  },
+  {
+   "second": 449,
+   "waiting": 0,
+   "held": 97421
+  },
+  {
+   "second": 450,
+   "waiting": 0,
+   "held": 97639
+  },
+  {
+   "second": 451,
+   "waiting": 0,
+   "held": 97856
+  },
+  {
+   "second": 452,
+   "waiting": 0,
+   "held": 98073
+  },
+  {
+   "second": 453,
+   "waiting": 0,
+   "held": 98290
+  },
+  {
+   "second": 454,
+   "waiting": 0,
+   "held": 98506
+  },
+  {
+   "second": 455,
+   "waiting": 0,
+   "held": 98722
+  },
+  {
+   "second": 456,
+   "waiting": 0,
+   "held": 98939
+  },
+  {
+   "second": 457,
+   "waiting": 0,
+   "held": 99155
+  },
+  {
+   "second": 458,
+   "waiting": 0,
+   "held": 99372
+  },
+  {
+   "second": 459,
+   "waiting": 0,
+   "held": 99588
+  },
+  {
+   "second": 460,
+   "waiting": 0,
+   "held": 99807
+  },
+  {
+   "second": 461,
+   "waiting": 0,
+   "held": 100023
+  },
+  {
+   "second": 462,
+   "waiting": 0,
+   "held": 100239
+  },
+  {
+   "second": 463,
+   "waiting": 0,
+   "held": 100455
+  },
+  {
+   "second": 464,
+   "waiting": 0,
+   "held": 100671
+  },
+  {
+   "second": 465,
+   "waiting": 0,
+   "held": 100887
+  },
+  {
+   "second": 466,
+   "waiting": 0,
+   "held": 101103
+  },
+  {
+   "second": 467,
+   "waiting": 0,
+   "held": 101320
+  },
+  {
+   "second": 468,
+   "waiting": 0,
+   "held": 101536
+  },
+  {
+   "second": 469,
+   "waiting": 0,
+   "held": 101753
+  },
+  {
+   "second": 470,
+   "waiting": 0,
+   "held": 101969
+  },
+  {
+   "second": 471,
+   "waiting": 0,
+   "held": 102185
+  },
+  {
+   "second": 472,
+   "waiting": 0,
+   "held": 102401
+  },
+  {
+   "second": 473,
+   "waiting": 0,
+   "held": 102617
+  },
+  {
+   "second": 474,
+   "waiting": 0,
+   "held": 102834
+  },
+  {
+   "second": 475,
+   "waiting": 0,
+   "held": 103051
+  },
+  {
+   "second": 476,
+   "waiting": 0,
+   "held": 103268
+  },
+  {
+   "second": 477,
+   "waiting": 0,
+   "held": 103484
+  },
+  {
+   "second": 478,
+   "waiting": 0,
+   "held": 103701
+  },
+  {
+   "second": 479,
+   "waiting": 0,
+   "held": 103919
+  },
+  {
+   "second": 480,
+   "waiting": 0,
+   "held": 104136
+  }
+ ]
+}

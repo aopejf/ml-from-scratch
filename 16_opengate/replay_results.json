@@ -1,0 +1,14 @@
+{
+  "days_of_data": 120,
+  "events": 264298,
+  "alerts": 231,
+  "alerts_no_longer_flagged_at_the_end": 0,
+  "day_first_caught": {
+    "free_washes": 8,
+    "refunds": 13,
+    "off_shift": 6,
+    "unpaid_members": 62,
+    "cash": 3,
+    "shared_plans": 13
+  }
+}
