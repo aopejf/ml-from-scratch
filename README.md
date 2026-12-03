@@ -4,7 +4,7 @@
 
 Ten projects that build machine learning up from a single neuron to a language model you can type into,
 with the core parts written by hand instead of called from a library, plus four finance projects, two of which run on
-those hand-built parts. Every result below is measured, and
+those hand-built parts, and one in SQL that hunts for lost revenue. Every result below is measured, and
 every project says what it cannot do.
 
 ## Start with these seven
@@ -99,7 +99,7 @@ which used to draw digits, makes up futures for the stock market to price option
 - When the standard solver for implied volatility fails, project 1's Adam takes over. 542 of 1,000 awkward
   options needed it, and it solved every one.
 
-## All fourteen
+## All fifteen
 
 | # | Folder | Official name | What it does | Result |
 |---|--------|---------------|--------------|--------|
@@ -117,8 +117,9 @@ which used to draw digits, makes up futures for the stock market to price option
 | 11 | [`11_company_valuation`](11_company_valuation) | Discounted cash flow (DCF), WACC, reverse DCF | Values a real company from its filed accounts and shows what its share price assumes | $293 a share against a price of $1,098; the price needs 42% growth or an 11.5% margin |
 | 12 | [`12_loan_default`](12_loan_default) | Credit scoring (PD, expected loss), hidden Markov model, stress test | Scores real credit card customers on the hand-built engine, and tightens lending when an unsupervised model detects a recession | AUC 0.768 against 0.772 for gradient boosting; all 11 recessions found; the fallback rule turns a loss into NT$5.1m |
 | 13 | [`13_options_pricer`](13_options_pricer) | Black-Scholes, the Greeks, binomial tree, Monte Carlo, implied volatility | Prices options three ways, gets the Greeks from the autograd engine, and prices on futures made by the diffusion model | Greeks correct to 1e-15; diffusion futures explain 32% of the market's volatility smile |
+| 14 | [`14_revenue_protection_sql`](14_revenue_protection_sql) | SQL: window functions, anti-joins, gaps and islands, reconciliation | Six checks for lost revenue on a made-up car wash chain's tills: free washes, refunds, off-shift logins, failed payments, cash, shared memberships | Finds all six planted leaks to the cent ($18,108 in four months) and flags nobody when nothing is planted |
 
-Projects 0 to 6 are in order because each one uses the ideas from the ones before. Projects 7 to 11 stand alone.
+Projects 0 to 6 are in order because each one uses the ideas from the ones before. Projects 7 to 11 and 14 stand alone.
 Projects 12 and 13 put the parts built in projects 1, 2 and 4 to work.
 
 ## The one idea behind all of them
@@ -162,8 +163,9 @@ Everything here was trained on a laptop processor, with no graphics card.
 python -m pytest
 ```
 
-98 automatic checks in [`tests`](tests), plus five that compare JavaScript code with its Python original, run on every change (the badge at the top). They test claims the projects
+116 automatic checks in [`tests`](tests), plus five that compare JavaScript code with its Python original, run on every change (the badge at the top). They test claims the projects
 depend on: that backpropagation gives the right gradients, that the GPT cannot see words ahead of the one it is
 predicting, that the tokenizer gives back exactly the text that went in, that the portfolio numbers are right
 on prices with known answers, that the finance pack's budget bridge adds up to the cent, that the valuation gives the textbook answer for a company
-with a known value, that the loan model's reasons add up to its score, and that the option Greeks from the engine match the textbook.
+with a known value, that the loan model's reasons add up to its score, that the option Greeks from the engine match the textbook, and
+that the SQL checks find every planted leak and accuse nobody when nothing is planted.
