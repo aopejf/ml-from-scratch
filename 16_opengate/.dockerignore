@@ -1,0 +1,7 @@
+# Send the image builder only the files the service runs.
+*
+!requirements.txt
+!api.py
+!gate.py
+!store.py
+!pg_store.py

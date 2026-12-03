@@ -1,0 +1,495 @@
+{
+ "what_this_is": "Two PostgreSQL servers and two copies of the service in Docker on one computer. Not a drill on Azure.",
+ "replica_5s_behind_sites_keep_acknowledged_events": {
+  "settings": {
+   "seconds": 120,
+   "region_fails_at": 40,
+   "replica_stopped_seconds_before_the_failure": 5,
+   "probe_every_seconds": 10,
+   "failed_probes_before_switching": 3,
+   "acknowledged_events_each_site_keeps": 5000,
+   "sites": 27,
+   "members": 2000
+  },
+  "postgresql": "17.12 (Debian 17.12-1.pgdg13+1)",
+  "events_sent": 25977,
+  "events_per_second": 216.5,
+  "events_held_at_the_end": 25977,
+  "events_lost": 0,
+  "events_still_waiting_at_the_end": 0,
+  "events_applied_twice": 0,
+  "events_missing_without_a_gap_recorded": 0,
+  "events_sent_again_after_the_switch": 1292,
+  "events_region_b_was_missing_when_it_took_over": 1292,
+  "the_replica_had_stopped_receiving": true,
+  "seconds_until_the_outage_was_noticed": 21.1,
+  "seconds_the_promotion_took": 0.11,
+  "seconds_until_writes_were_accepted_again": 21.2,
+  "seconds_until_every_site_had_caught_up": 25,
+  "most_events_waiting_at_once": 2348,
+  "gate_lookups": 57,
+  "gate_lookups_with_no_answer": 5
+ },
+ "replica_5s_behind_sites_forget_acknowledged_events": {
+  "settings": {
+   "seconds": 120,
+   "region_fails_at": 40,
+   "replica_stopped_seconds_before_the_failure": 5,
+   "probe_every_seconds": 10,
+   "failed_probes_before_switching": 3,
+   "acknowledged_events_each_site_keeps": 0,
+   "sites": 27,
+   "members": 2000
+  },
+  "postgresql": "17.12 (Debian 17.12-1.pgdg13+1)",
+  "events_sent": 25977,
+  "events_per_second": 216.5,
+  "events_held_at_the_end": 24717,
+  "events_lost": 1260,
+  "events_still_waiting_at_the_end": 0,
+  "events_applied_twice": 0,
+  "events_missing_without_a_gap_recorded": 0,
+  "events_sent_again_after_the_switch": 0,
+  "events_region_b_was_missing_when_it_took_over": 1260,
+  "the_replica_had_stopped_receiving": true,
+  "seconds_until_the_outage_was_noticed": 21.4,
+  "seconds_the_promotion_took": 0.22,
+  "seconds_until_writes_were_accepted_again": 21.6,
+  "seconds_until_every_site_had_caught_up": 25,
+  "most_events_waiting_at_once": 2132,
+  "gate_lookups": 57,
+  "gate_lookups_with_no_answer": 4
+ },
+ "replication_left_alone_sites_forget_acknowledged_events": {
+  "settings": {
+   "seconds": 120,
+   "region_fails_at": 40,
+   "replica_stopped_seconds_before_the_failure": 0,
+   "probe_every_seconds": 10,
+   "failed_probes_before_switching": 3,
+   "acknowledged_events_each_site_keeps": 0,
+   "sites": 27,
+   "members": 2000
+  },
+  "postgresql": "17.12 (Debian 17.12-1.pgdg13+1)",
+  "events_sent": 25977,
+  "events_per_second": 216.5,
+  "events_held_at_the_end": 25977,
+  "events_lost": 0,
+  "events_still_waiting_at_the_end": 0,
+  "events_applied_twice": 0,
+  "events_missing_without_a_gap_recorded": 0,
+  "events_sent_again_after_the_switch": 0,
+  "events_region_b_was_missing_when_it_took_over": 0,
+  "the_replica_had_stopped_receiving": null,
+  "seconds_until_the_outage_was_noticed": 30.4,
+  "seconds_the_promotion_took": 2.11,
+  "seconds_until_writes_were_accepted_again": 32.5,
+  "seconds_until_every_site_had_caught_up": 35,
+  "most_events_waiting_at_once": 3384,
+  "gate_lookups": 57,
+  "gate_lookups_with_no_answer": 14
+ },
+ "timeline": [
+  {
+   "second": 20,
+   "waiting": 0
+  },
+  {
+   "second": 21,
+   "waiting": 0
+  },
+  {
+   "second": 22,
+   "waiting": 0
+  },
+  {
+   "second": 23,
+   "waiting": 0
+  },
+  {
+   "second": 24,
+   "waiting": 0
+  },
+  {
+   "second": 25,
+   "waiting": 0
+  },
+  {
+   "second": 26,
+   "waiting": 0
+  },
+  {
+   "second": 27,
+   "waiting": 0
+  },
+  {
+   "second": 28,
+   "waiting": 0
+  },
+  {
+   "second": 29,
+   "waiting": 0
+  },
+  {
+   "second": 30,
+   "waiting": 0
+  },
+  {
+   "second": 31,
+   "waiting": 0
+  },
+  {
+   "second": 32,
+   "waiting": 0
+  },
+  {
+   "second": 33,
+   "waiting": 0
+  },
+  {
+   "second": 34,
+   "waiting": 0
+  },
+  {
+   "second": 35,
+   "waiting": 0
+  },
+  {
+   "second": 36,
+   "waiting": 0
+  },
+  {
+   "second": 37,
+   "waiting": 0
+  },
+  {
+   "second": 38,
+   "waiting": 0
+  },
+  {
+   "second": 39,
+   "waiting": 0
+  },
+  {
+   "second": 40,
+   "waiting": 216
+  },
+  {
+   "second": 41,
+   "waiting": 216
+  },
+  {
+   "second": 42,
+   "waiting": 216
+  },
+  {
+   "second": 43,
+   "waiting": 216
+  },
+  {
+   "second": 44,
+   "waiting": 216
+  },
+  {
+   "second": 45,
+   "waiting": 432
+  },
+  {
+   "second": 46,
+   "waiting": 432
+  },
+  {
+   "second": 47,
+   "waiting": 648
+  },
+  {
+   "second": 48,
+   "waiting": 648
+  },
+  {
+   "second": 49,
+   "waiting": 856
+  },
+  {
+   "second": 50,
+   "waiting": 856
+  },
+  {
+   "second": 51,
+   "waiting": 1065
+  },
+  {
+   "second": 52,
+   "waiting": 1065
+  },
+  {
+   "second": 53,
+   "waiting": 1274
+  },
+  {
+   "second": 54,
+   "waiting": 1274
+  },
+  {
+   "second": 55,
+   "waiting": 1483
+  },
+  {
+   "second": 56,
+   "waiting": 1483
+  },
+  {
+   "second": 57,
+   "waiting": 1700
+  },
+  {
+   "second": 58,
+   "waiting": 1700
+  },
+  {
+   "second": 59,
+   "waiting": 1916
+  },
+  {
+   "second": 60,
+   "waiting": 1916
+  },
+  {
+   "second": 61,
+   "waiting": 2132
+  },
+  {
+   "second": 62,
+   "waiting": 2132
+  },
+  {
+   "second": 63,
+   "waiting": 2348
+  },
+  {
+   "second": 64,
+   "waiting": 2348
+  },
+  {
+   "second": 65,
+   "waiting": 0
+  },
+  {
+   "second": 66,
+   "waiting": 0
+  },
+  {
+   "second": 67,
+   "waiting": 0
+  },
+  {
+   "second": 68,
+   "waiting": 0
+  },
+  {
+   "second": 69,
+   "waiting": 0
+  },
+  {
+   "second": 70,
+   "waiting": 0
+  },
+  {
+   "second": 71,
+   "waiting": 0
+  },
+  {
+   "second": 72,
+   "waiting": 0
+  },
+  {
+   "second": 73,
+   "waiting": 0
+  },
+  {
+   "second": 74,
+   "waiting": 0
+  },
+  {
+   "second": 75,
+   "waiting": 0
+  },
+  {
+   "second": 76,
+   "waiting": 0
+  },
+  {
+   "second": 77,
+   "waiting": 0
+  },
+  {
+   "second": 78,
+   "waiting": 0
+  },
+  {
+   "second": 79,
+   "waiting": 0
+  },
+  {
+   "second": 80,
+   "waiting": 0
+  },
+  {
+   "second": 81,
+   "waiting": 0
+  },
+  {
+   "second": 82,
+   "waiting": 0
+  },
+  {
+   "second": 83,
+   "waiting": 0
+  },
+  {
+   "second": 84,
+   "waiting": 0
+  },
+  {
+   "second": 85,
+   "waiting": 0
+  },
+  {
+   "second": 86,
+   "waiting": 0
+  },
+  {
+   "second": 87,
+   "waiting": 0
+  },
+  {
+   "second": 88,
+   "waiting": 0
+  },
+  {
+   "second": 89,
+   "waiting": 0
+  },
+  {
+   "second": 90,
+   "waiting": 0
+  },
+  {
+   "second": 91,
+   "waiting": 0
+  },
+  {
+   "second": 92,
+   "waiting": 0
+  },
+  {
+   "second": 93,
+   "waiting": 0
+  },
+  {
+   "second": 94,
+   "waiting": 0
+  },
+  {
+   "second": 95,
+   "waiting": 0
+  },
+  {
+   "second": 96,
+   "waiting": 0
+  },
+  {
+   "second": 97,
+   "waiting": 0
+  },
+  {
+   "second": 98,
+   "waiting": 0
+  },
+  {
+   "second": 99,
+   "waiting": 0
+  },
+  {
+   "second": 100,
+   "waiting": 0
+  },
+  {
+   "second": 101,
+   "waiting": 0
+  },
+  {
+   "second": 102,
+   "waiting": 0
+  },
+  {
+   "second": 103,
+   "waiting": 0
+  },
+  {
+   "second": 104,
+   "waiting": 0
+  },
+  {
+   "second": 105,
+   "waiting": 0
+  },
+  {
+   "second": 106,
+   "waiting": 0
+  },
+  {
+   "second": 107,
+   "waiting": 0
+  },
+  {
+   "second": 108,
+   "waiting": 0
+  },
+  {
+   "second": 109,
+   "waiting": 0
+  },
+  {
+   "second": 110,
+   "waiting": 0
+  },
+  {
+   "second": 111,
+   "waiting": 0
+  },
+  {
+   "second": 112,
+   "waiting": 0
+  },
+  {
+   "second": 113,
+   "waiting": 0
+  },
+  {
+   "second": 114,
+   "waiting": 0
+  },
+  {
+   "second": 115,
+   "waiting": 0
+  },
+  {
+   "second": 116,
+   "waiting": 0
+  },
+  {
+   "second": 117,
+   "waiting": 0
+  },
+  {
+   "second": 118,
+   "waiting": 0
+  },
+  {
+   "second": 119,
+   "waiting": 0
+  }
+ ]
+}

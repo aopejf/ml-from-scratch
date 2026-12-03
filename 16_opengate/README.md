@@ -1,16 +1,20 @@
 # OpenGate: a car wash chain that loses no till events when a cloud region goes down
 
 A chain of 27 car washes runs its membership gates and its till reporting through one cloud region. This project
-is the design for running them across two Azure regions, and the first part of the build: the rule that keeps
-every till event safe through a failover, the code for that rule, and a rehearsal of losing a region.
+is the design for running them across two Azure regions, and the parts of the build that need no cloud account:
+the rule that keeps every till event safe through a failover, a rehearsal of losing a region, a web service
+around the rule, the same failure played on two real PostgreSQL servers, and the Terraform and workflow drafts
+for the Azure side.
 
 > **All the data is made up, and nothing here has run on Azure yet.** The chain, its sites, members and number
-> plates are invented. This folder holds the part that needs no cloud account. It runs on one computer with
-> SQLite standing in for the cloud database and a simulated clock standing in for real time. The Azure build is
-> described under "The Azure design" and everything still owed is listed under "Not done yet".
+> plates are invented. Everything in this folder ran on one computer. The Terraform passes `terraform validate`
+> and its own plan-only tests, and has never been applied. The workflows are drafts that have never run.
+> Everything still owed is listed under "Not done yet".
 
 **[The site's queue](outbox.py)** &nbsp;|&nbsp; **[The cloud's receiver](store.py)** &nbsp;|&nbsp;
-**[The rehearsal](failover.py)** &nbsp;|&nbsp; **[Its results](failover_results.json)**
+**[The rehearsal](failover.py)** &nbsp;|&nbsp; **[Its results](failover_results.json)** &nbsp;|&nbsp;
+**[The web service](api.py)** &nbsp;|&nbsp; **[The drill on real parts](drill.py)** &nbsp;|&nbsp;
+**[The Terraform](infra)**
 
 ![Events waiting at the sites through a region failure, and events lost with and without the sites keeping what was acknowledged](result.png)
 
@@ -37,7 +41,7 @@ A site may send an event many times. The cloud applies it once, in order.
 
 1. The site numbers its events 1, 2, 3 and writes each one to its own queue before sending it
    ([`outbox.py`](outbox.py)). If the cloud cannot be reached, the events wait there. The queue is a SQLite file
-   on the site's disk. In the rehearsal below it is held in memory.
+   on the site's disk. In the rehearsal below it is held in memory, and in the drill further down it is a file.
 2. The cloud keeps one number for each site: the last event it holds. It saves that number in the same database
    transaction as the events it counts ([`receive` in `store.py`](store.py)). If a batch fails half way, the
    database keeps neither the events nor the number.
@@ -129,6 +133,94 @@ millisecond on this computer. That is the database question alone, inside one pr
 in memory. A real gate adds the network, the sign-in check and a web server,
 and none of those has been measured.
 
+## The web service
+
+[`api.py`](api.py) puts the rule behind five addresses: two health checks, a site's batch of events, the gate's
+question and the alerts. It runs on SQLite for the tests and on PostgreSQL ([`pg_store.py`](pg_store.py)) for
+the drill below and for Azure. Moving to PostgreSQL changed two things.
+
+- Several copies of the service can share one database, so the receiver locks a site's checkpoint row before
+  it reads it. One test holds that lock by hand and checks that a second copy given the same batch waits for
+  it. Another has four connections race to deliver one site's events.
+- A replica refuses writes until it is promoted. The service answers 503 and the site's queue treats that
+  like a network failure: it keeps the events and tries again.
+
+The service checks who is calling, and a site may send only its own events. It refuses a batch over 1,000
+events or 1 MB, and a request that does not state its length, because the size limit cannot be applied to a
+body sent in pieces. It can be told to answer only requests that carry its own Front Door's header. The two
+health checks are open to anyone, because Azure's own probes do not come through Front Door.
+
+The service tells "not now" from "never". A database that is away or still a replica gets a 503, and the
+queue tries again. An event the database could never store gets a 422, and the queue stops and reports it: a
+date that does not exist, a number too large for the column, a zero character in the text. The first version
+answered 503 to those as well, so one bad event would have been sent again for ever with every later event
+stuck behind it. The site's sender also waits and tries again on a 429, which is what Front Door's rate limit
+answers. An outside review found all of this, and the chunked request that skipped the size limit.
+
+One of the two health checks, `/healthz`, asks the database and names the region. Front Door and the
+container's readiness probe use it. The other, `/livez`, asks nothing. The platform uses it to decide whether
+to restart a copy, so a database outage does not restart every copy over and over.
+
+The container runs as an ordinary user and holds five files. It has no SQLite tables in it, so it needs a
+PostgreSQL address to start work. SQLite is for the tests and for running from a copy of this repository.
+
+Three things stayed behind. The six checks have not been moved to PostgreSQL, so `GET /alerts` answers 501
+there. The sign-in is still the stand-in token from `gate.py`, and nothing checks an Entra ID token yet. The
+code that asks Azure for a short-lived database token in place of a password follows Microsoft's documented
+request, and has only been tested against a stand-in for that endpoint.
+
+## The same failure on real parts
+
+The rehearsal above runs on a simulated clock with delays I typed in. [`drill.py`](drill.py) plays the same
+story on real parts, still on one computer. Docker runs two PostgreSQL 17 servers, the second a streaming
+replica of the first, with a copy of the web service in front of each. The 27 site queues are SQLite files on
+disk. Each site sends over HTTP on a real clock for two minutes at Saturday's rate, about 216 events a second.
+At second 40 the drill kills region A's database and service. A probe every 10 seconds gives up after three
+failures, the drill promotes region B's replica, and the sites carry on against region B. Then the drill
+counts the rows region B holds.
+
+Two servers on one laptop are milliseconds apart, and two regions are not. So two of the three runs cut the
+replica off from region A five seconds before the failure, to stand in for that distance. The third leaves
+PostgreSQL's replication alone.
+
+| | Replica cut off 5 s early, sites keep 5,000 | Replica cut off 5 s early, sites keep nothing | Replication left alone, sites keep nothing |
+|---|---|---|---|
+| Events sent by the 27 sites in the drill | 25,977 | 25,977 | 25,977 |
+| Events region B was missing when it took over | 1,292 | 1,260 | 0 |
+| Events the sites sent again | 1,292 | 0 | 0 |
+| Events missing from region B when the drill ended | 0 | 1,260 | 0 |
+| Events applied twice in the drill | 0 | 0 | 0 |
+| Seconds until the probe gave up on region A | 21.1 | 21.4 | 30.4 |
+| Seconds PostgreSQL took to promote the replica | 0.11 | 0.22 | 2.11 |
+| Seconds until region B took writes | 21.2 | 21.6 | 32.5 |
+| Gate lookups with no answer, out of 57 | 5 | 4 | 14 |
+
+In the first column the rule holds on real parts. Region B came up 1,292 events short, the sites sent those
+1,292 again, and when the drill ended nothing was missing and nothing was doubled. The second column is the
+same failure without the rule's fourth step: 1,260 events are gone, and the `gaps` table says so. The lost
+count is that table's own total. The drill checks it against the rows in region B's `events` table: events
+sent must equal rows held plus events lost. That table has no unique key on purpose, so an event applied
+twice would be sitting there to be counted.
+
+Read the third column with care. With replication left alone the replica already had everything, so nothing
+was lost even though the sites kept nothing. That is two servers sharing one laptop, and it says nothing about
+a replica in another region.
+
+What the times mean:
+
+- The probe is this script. It checks every 10 seconds and gives up after three failures, so it notices an
+  outage 20 to 30 seconds in, depending on where the failure lands between two probes. On Azure the probe is
+  Front Door's, and the Terraform sets it to every 30 seconds.
+- The seconds in the table are counted from the moment Docker reported region A's containers stopped, which
+  is a little after they really stopped.
+- Promotion here is one SQL call, `pg_promote`, and took between 0.11 and 2.11 seconds. I do not know why the
+  third run took two seconds. My guess is that its replica was still connected to the server that had just
+  died, where the other two had been cut off already. The drill does not test that guess. On Azure promotion
+  is a management operation on a managed server, and Microsoft's documentation gives no usual time for it.
+- 1,292 events is about six seconds of traffic, and I set five. I take the sixth to be the time Docker needed
+  to stop the containers, which the drill does not time.
+- Gates got no answer until the probe gave up, the same hole the rehearsal found.
+
 ## The Azure design
 
 This is the plan for the cloud side. None of it is deployed.
@@ -140,8 +232,11 @@ This is the plan for the cloud side. None of it is deployed.
 | Databases | Azure Database for PostgreSQL, with a read replica in the second region | Members, tills, checkpoints and alerts. The replica is region B in the rehearsal |
 | Storage | Blob Storage with lifecycle rules | Raw events, moved to cheaper tiers as they age |
 | Networking | Front Door, virtual networks, Private Link | One address for the gates, health probes that move traffic between regions, and no database on the public internet |
-| Management and governance | Monitor, Policy, Cost Management, Chaos Studio | Alerts and dashboards, rules on what may be created, budgets, and the region-off drill |
-| Security and identity | Entra ID, managed identities, Key Vault, Defender for Cloud | Covered below |
+| Management and governance | Monitor, Policy, Cost Management | Alerts, rules on what may be created, and budgets |
+| Security and identity | Entra ID, managed identities, Key Vault | Covered below |
+
+The first plan also had Chaos Studio for the region-off drill and Defender for Cloud. Both are left out to
+keep the bill down. The drill is a workflow that turns region A off by hand.
 
 Security, and the reason for each choice:
 
@@ -159,7 +254,46 @@ Security, and the reason for each choice:
 
 Tools: Terraform for every resource, with remote state and `terraform test`. GitHub Actions to plan on a pull
 request, apply on merge after an approval, and tear the test environment down every night. Python for the
-services, Docker to package them, OpenTelemetry and Application Insights to watch them.
+services and Docker to package them.
+
+### The Terraform and the workflows
+
+[`infra/`](infra) is that design as Terraform, with one module used once for each region. `terraform validate`
+passes. 18 plan-only tests run against a made-up provider and check the wiring: no database has a public
+address or a password sign-in, the replica is in region B and follows the primary, Front Door prefers region A,
+the vault keeps deleted secrets, the budget warns at 50%, 80% and 100%, and GitHub signs in with no stored key.
+Those tests read the code and ask Azure nothing. A log category with the wrong name, or a setting Azure refuses
+on a replica, would first show up on a real apply.
+
+[`workflows/`](workflows) holds four GitHub Actions drafts: check and plan on a pull request, deploy on merge
+behind an approval, a nightly teardown of everything billed by the hour, and the failover drill. The drill
+turns region A's service off, promotes the replica with `az postgres flexible-server replica promote`, and
+times Front Door. The drafts sit outside `.github/workflows` so GitHub does not run them, and none has run.
+
+Writing these turned up gaps I had not seen in the design table:
+
+- The database has no public address, so GitHub cannot reach it to make the tables and the two database roles
+  the services sign in as. That needs a job inside the network, and it is not built. Until it is, a deployed
+  service would answer 503.
+- The registry and the vault live in region A. If region A is gone and region B has scaled to zero, B may not
+  be able to fetch its image or its signing key. Until both are copied to region B, the failover is weaker
+  than the table suggests.
+- The containers have a public address, because Front Door's Standard tier cannot reach a private one. The
+  service refuses a request without the header Front Door adds, except on the two health checks. That
+  header's value is an identifier and not a secret: it is in the Terraform's outputs and Azure shows it in
+  the portal. Someone who learned it could call a region directly and skip the rate limit. The token check
+  still applies to them.
+- The gate service scales to zero when idle, to keep the bill down. A gate that has to answer before a driver
+  notices cannot wait for a container to start, so a real chain would keep at least one copy running in each
+  region and pay for it. The probes may also keep a copy awake, which I have not measured.
+- One identity does everything the workflows do. It can create and delete resources across the subscription,
+  hand out roles and change policy, and the plan, the deploy and the teardown all sign in as it. A real setup
+  would give the plan a read-only identity and keep the powerful one behind the approval.
+- Event Hubs is private, so a site cannot reach it. The service writes straight to PostgreSQL, as in the
+  drill, and the Event Hubs the Terraform creates has nothing sending to it.
+- A person has to do the first deployment in four steps, because the Terraform creates the identity the
+  workflows sign in as. [`workflows/deploy.yml`](workflows/deploy.yml) lists the steps.
+- The Terraform has no Application Insights, no container for the stream worker and no Entra ID roles.
 
 Azure does not promote a database replica by itself when a region fails. Front Door moves the traffic, and the
 drill's workflow has to promote the replica. The 60 seconds in the rehearsal stands for that step.
@@ -183,14 +317,15 @@ yet measured.
 
 ## Not done yet
 
-- Nothing is deployed. There is no Terraform in this folder, no web service around the gate's decision, no
-  container and no workflow files.
-- The region-off drill on Azure. Until it has run, the recovery times above are inputs I chose and say nothing
-  about how fast Azure fails over.
+- Nothing is deployed. The Terraform has never been applied and the workflows have never run.
+- The tables and the database roles on Azure, which need a job inside the network.
+- The region-off drill on Azure. Until it has run, the recovery times on this page come from a simulated clock
+  and from one laptop, and say nothing about how fast Azure fails over.
 - The real bill.
+- Entra ID sign-in, the six checks on PostgreSQL, and the stream worker.
 - A queue for sign-ups, and a member list at each site for the gate to fall back on.
-- In the rehearsal the receiver sits right behind the site's send. On Azure, Event Hubs sits between them,
-  so a site learns later what the database holds and has to track "sent" and "acknowledged" separately.
+- In the rehearsal and the drill the receiver sits right behind the site's send. With Event Hubs between
+  them, a site learns later what the database holds and has to track "sent" and "acknowledged" separately.
 
 ## Checked
 
@@ -216,12 +351,44 @@ yet measured.
 - The figures on this page are compared with the saved results, and the saved rehearsal is compared with a
   fresh run.
 
-[`break_it.py`](break_it.py) breaks the code on purpose 25 times, one change at a time in a temporary copy, and
-runs the tests after each: a receiver that takes a batch that skips ahead, a checkpoint that never moves, a site
-that forgets what it was told to keep, a gate that opens for a cancelled member, an expired token accepted, a
-new region that takes writes before it is promoted, and 19 more. The tests failed all 25 times. In one of them
-they hang, and the script counts that as caught. It takes about ten minutes, so it is not part of the automatic
-run.
+`tests/test_opengate_service.py` has 47 more, for the parts added around the rule.
+
+- The rule over HTTP. A batch sent twice is applied once. A real queue file sends through a network that
+  drops requests and replies, with three seeds. A region switch loses nothing when the site keeps its events
+  and loses the 12 it forgot when it keeps none.
+- Refusals. No token, a bad token, another site's events, a batch that is too long or too large, a request
+  with no stated length, and a request that skipped the front door are each turned away with the right
+  status. A refused site hears about it and keeps its events.
+- Never against not now. A date that does not exist, a number too large and a zero character each get a 422
+  on SQLite and on PostgreSQL, and the refusal costs no database connection. A 408, 425, 429 or any 5xx
+  leaves the events in the queue, and the queue drains when the service answers again.
+- PostgreSQL against SQLite. 150 messy batches get the same answer from both, a batch that fails part way
+  leaves nothing behind, a second copy of the service waits for the first to finish a site's batch, and the
+  gate answers the same for 1,502 members. These run against a PostgreSQL 17 server the tests start in Docker
+  and delete afterwards.
+- A replica. The service answers 503, the queue waits, and after promotion the queue drains.
+- The health checks. `/livez` answers while the database is away and `/healthz` does not, and the Terraform
+  points the restart probe at the first and the readiness probe at the second.
+- The files. The container runs as an ordinary user and the compose file holds no password. The three
+  packages the container installs by name are pinned to one version each. Their own dependencies and the base
+  image's tag are not. The Terraform passes its own 18 tests and gives the container exactly the settings the
+  service reads, and each workflow draft asks Terraform only for outputs that exist.
+- The drill's figures on this page are compared with `drill_results.json`.
+
+The repository's automatic run installs none of FastAPI, the PostgreSQL driver, Docker or Terraform. There it
+runs only the tests that read saved files and skips the rest. The others ran on this computer.
+
+[`break_it.py`](break_it.py) breaks the project on purpose 62 times, one change at a time in a temporary copy,
+and runs the tests after each. 25 breaks are in the rule: a receiver that takes a batch that skips ahead, a
+checkpoint that never moves, a site that forgets what it was told to keep, a gate that opens for a cancelled
+member, an expired token accepted, a new region that takes writes before it is promoted. The other 37 are in
+the parts around it: a PostgreSQL receiver that does not lock the checkpoint, a replica's refusal answered as
+success, a site allowed to send another site's events, a container that runs as root, a teardown that deletes
+the identity it signs in as, a workflow given a stored client secret. 13 of those 37 undo the fixes
+that followed the outside review: a request that hides its length, a date that does not exist, a rate-limit
+answer taken for a refusal, a restart check that asks the database. The tests failed all 62 times. In one of
+them they hang, and the script counts that as caught. The run took about 13 minutes on this computer and needs
+Docker, so it is not part of the automatic run.
 
 The four-month replay takes over a minute, so the tests replay a smaller chain. The figures in the table of
 first alerts come from one full run saved in `replay_results.json`.
@@ -244,8 +411,40 @@ python chart.py
 python -m pytest tests/test_opengate.py
 ```
 
-Run the first three from this folder and the last from the top of the repository. Everything uses SQLite, which
+Run the first three from this folder and the last from the top of the repository. These use SQLite, which
 comes with Python, so there is nothing to install beyond the packages in the main README.
+
+The service, the drill and their tests need more: three Python packages for the service, two for the tests,
+Docker for the drill and the PostgreSQL tests, and Terraform 1.11 or later for `infra/`. From this folder:
+
+```powershell
+pip install -r requirements.txt httpx pyyaml
+```
+
+```powershell
+python drill.py
+```
+
+```powershell
+terraform -chdir=infra init -backend=false
+```
+
+```powershell
+terraform -chdir=infra test
+```
+
+```powershell
+python break_it.py
+```
+
+And from the top of the repository:
+
+```powershell
+python -m pytest tests/test_opengate_service.py
+```
+
+The drill takes about eight minutes and needs Docker running. It makes a new database password for each run
+and deletes its containers when it finishes.
 
 ## Files
 
@@ -257,12 +456,27 @@ comes with Python, so there is nothing to install beyond the packages in the mai
 - `replay.py`, `replay_results.json`: project 14's four months as a stream, and when each leak was caught.
 - `failover.py`, `failover_results.json`: the rehearsal and what it measured.
 - `chart.py`: draws `result.png` from the rehearsal's results.
-- `break_it.py`: the 25 deliberate breaks.
+- `api.py`: the web service.
+- `pg_store.py`: the receiver and the gate's two queries on PostgreSQL, and the request for a database token.
+- `sender.py`: how a site's queue sends a batch over HTTP.
+- `Dockerfile`, `.dockerignore`, `requirements.txt`: the service's container.
+- `compose.yaml`: two PostgreSQL servers and two copies of the service, for the drill.
+- `drill.py`, `drill_results.json`: the failure on real parts and what it measured.
+- `infra/`: the Terraform and its tests.
+- `workflows/`: the four GitHub Actions drafts.
+- `break_it.py`: the 62 deliberate breaks.
 
 ## Limits
 
 - The rehearsal tests the rule and tells me nothing about Azure. A simulated clock cannot show a slow DNS
   change, a probe that flaps, or a replica that falls minutes behind under load.
+- The drill has real parts on one laptop. Its two servers share that computer, so the network between them
+  never fails or slows, and the five second gap is a number I set. It shows the rule holds on PostgreSQL over
+  HTTP. It cannot show how far behind a replica in another region runs.
+- The drill's queue files use SQLite's write-ahead log with `synchronous = NORMAL`. A power cut can lose the
+  last moments of writes at that setting. `FULL` would not, and would be slower.
+- The Terraform's tests check the code against itself. Nobody has compared it with a real subscription.
+- The workflow drafts pin each action to a major version. Before real use each should be pinned to a commit.
 - I wrote both the failure and the code that survives it. Real outages are partial: a region that answers
   slowly, or accepts writes and loses them. The rehearsal has one clean stop.
 - A site is trusted to number its events correctly and to keep its disk. A site computer that dies with unsent

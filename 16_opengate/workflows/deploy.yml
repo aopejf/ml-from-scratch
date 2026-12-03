@@ -1,0 +1,118 @@
+# DRAFT. This workflow has never run.
+#
+# It is kept here, outside .github/workflows, so that GitHub does not run it. plan.yml lists what to set.
+#
+# It cannot do the very first deployment. The identity it signs in as is made by the Terraform it runs, so a
+# person applies once from their own computer, in this order:
+#
+#   1. Make the storage account that holds Terraform's state.
+#   2. terraform apply for the registry, the vault and the GitHub identity only (-target).
+#   3. Push the image and set the secret, as the two steps below do.
+#   4. terraform apply for everything.
+#
+# One thing is not built at all. The database has no public address, so this workflow cannot reach it to make
+# the tables or the two database roles the gate services sign in as. Until a job inside the network does that
+# (a one-off Container Apps job is the plan), the services start and answer 503.
+
+name: OpenGate deploy
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "16_opengate/infra/**"
+      - "16_opengate/*.py"
+      - "16_opengate/Dockerfile"
+      - "16_opengate/requirements.txt"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# One Terraform run at a time across the four workflows. GitHub keeps one run waiting per group and cancels an
+# older waiting run when a newer one arrives, so a deploy queued behind a plan can be dropped by a second plan.
+concurrency:
+  group: opengate-terraform
+  cancel-in-progress: false
+
+defaults:
+  run:
+    working-directory: 16_opengate/infra
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    # Give this environment a required reviewer in the repository's settings. The job then waits for that
+    # person before it gets a token, and nothing below runs without them.
+    environment: test
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      ARM_USE_OIDC: "true"
+      ARM_USE_AZUREAD: "true"
+      ARM_CLIENT_ID: ${{ vars.AZURE_CLIENT_ID }}
+      ARM_TENANT_ID: ${{ vars.AZURE_TENANT_ID }}
+      ARM_SUBSCRIPTION_ID: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+      TF_IN_AUTOMATION: "true"
+      TF_VAR_alert_email: ${{ secrets.ALERT_EMAIL }}
+      TF_VAR_github_repository: ${{ github.repository }}
+      TF_VAR_github_environment: test
+      TF_VAR_gate_image: opengate/gate:${{ github.sha }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: "1.17.2"
+          terraform_wrapper: false
+      - uses: azure/login@v2
+        with:
+          client-id: ${{ vars.AZURE_CLIENT_ID }}
+          tenant-id: ${{ vars.AZURE_TENANT_ID }}
+          subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+      - name: Open the saved state
+        run: >
+          terraform init -input=false
+          -backend-config="resource_group_name=${{ vars.TFSTATE_RESOURCE_GROUP }}"
+          -backend-config="storage_account_name=${{ vars.TFSTATE_STORAGE_ACCOUNT }}"
+          -backend-config="container_name=tfstate"
+          -backend-config="key=opengate.tfstate"
+
+      - name: Build the image and push it, named after this commit
+        run: |
+          registry=$(terraform output -raw container_registry_name)
+          server=$(terraform output -raw container_registry_login_server)
+          az acr login --name "$registry"
+          docker build --tag "$server/$TF_VAR_gate_image" ..
+          docker push "$server/$TF_VAR_gate_image"
+
+      - name: Make the signing key if the vault has none
+        # The key is made here and goes straight into the vault. It is never printed, and Terraform never
+        # sees it, so it is in no file and no state. The vault is asked for a list and the answer is counted:
+        # if the vault cannot be reached the step fails. It must never take "no answer" for "no key", because
+        # a new key would sign every site out.
+        run: |
+          vault=$(terraform output -raw key_vault_name)
+          name=$(terraform output -raw gate_secret_name)
+          found=$(az keyvault secret list --vault-name "$vault" --query "length([?name=='$name'])" --output tsv)
+          if [ "$found" = "0" ]; then
+            az keyvault secret set --vault-name "$vault" --name "$name" --value "$(openssl rand -base64 48)" --output none
+          elif [ "$found" != "1" ]; then
+            echo "Could not tell whether the vault holds the signing key." >&2
+            exit 1
+          fi
+
+      - run: terraform apply -input=false -auto-approve -lock-timeout=5m
+
+      - name: Ask the front door who is answering
+        run: |
+          host=$(terraform output -raw front_door_host_name)
+          for attempt in $(seq 1 30); do
+            if answer=$(curl --silent --fail --max-time 10 "https://$host/healthz"); then
+              echo "$answer"
+              exit 0
+            fi
+            sleep 10
+          done
+          echo "The front door gave no healthy answer in five minutes." >&2
+          exit 1

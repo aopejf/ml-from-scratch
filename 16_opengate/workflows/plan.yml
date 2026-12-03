@@ -1,0 +1,98 @@
+# DRAFT. This workflow has never run.
+#
+# It is kept here, outside .github/workflows, so that GitHub does not run it. To use it, copy it to
+# .github/workflows/ and set these on the repository's "test" environment:
+#
+#   variables  AZURE_CLIENT_ID, AZURE_TENANT_ID, AZURE_SUBSCRIPTION_ID   (terraform output: github_client_id,
+#                                                                         tenant_id, subscription_id)
+#              TFSTATE_RESOURCE_GROUP, TFSTATE_STORAGE_ACCOUNT            (the state account, made by hand)
+#   secret     ALERT_EMAIL                                                (where alerts go)
+#
+# None of the variables is a password. GitHub proves to Azure which repository and environment the job runs
+# in (OIDC), and Azure hands back a token that lasts for the job. Nothing long-lived is stored.
+#
+# The actions are pinned to a major version. Before real use, pin each one to a commit.
+
+name: OpenGate check and plan
+
+on:
+  pull_request:
+    paths:
+      - "16_opengate/infra/**"
+
+permissions:
+  contents: read
+
+# One Terraform run at a time, so two runs never fight over the state.
+concurrency:
+  group: opengate-terraform
+  cancel-in-progress: false
+
+defaults:
+  run:
+    working-directory: 16_opengate/infra
+
+jobs:
+  check:
+    # Formatting, validation and the plan-only tests use a made-up provider, so this job signs in nowhere.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: "1.17.2"
+      - run: terraform fmt -check -recursive
+      - run: terraform init -backend=false -input=false
+      - run: terraform validate
+      - run: terraform test
+
+  plan:
+    needs: check
+    runs-on: ubuntu-latest
+    # Azure only gives a token to jobs in this environment. A pull request from a fork gets none.
+    environment: test
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      ARM_USE_OIDC: "true"
+      ARM_USE_AZUREAD: "true"
+      ARM_CLIENT_ID: ${{ vars.AZURE_CLIENT_ID }}
+      ARM_TENANT_ID: ${{ vars.AZURE_TENANT_ID }}
+      ARM_SUBSCRIPTION_ID: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+      TF_IN_AUTOMATION: "true"
+      TF_VAR_alert_email: ${{ secrets.ALERT_EMAIL }}
+      TF_VAR_github_repository: ${{ github.repository }}
+      TF_VAR_github_environment: test
+    steps:
+      - uses: actions/checkout@v4
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: "1.17.2"
+          terraform_wrapper: false # the wrapper adds text to `terraform output`, which the next steps read
+      - uses: azure/login@v2
+        with:
+          client-id: ${{ vars.AZURE_CLIENT_ID }}
+          tenant-id: ${{ vars.AZURE_TENANT_ID }}
+          subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+      - name: Open the saved state
+        run: >
+          terraform init -input=false
+          -backend-config="resource_group_name=${{ vars.TFSTATE_RESOURCE_GROUP }}"
+          -backend-config="storage_account_name=${{ vars.TFSTATE_STORAGE_ACCOUNT }}"
+          -backend-config="container_name=tfstate"
+          -backend-config="key=opengate.tfstate"
+      - name: Plan against the image that is running now
+        # The deploy workflow sets the image to the commit it built. Without this step every plan would
+        # show the image going back to the default, and a real change would be harder to see.
+        run: |
+          app=$(terraform output -raw region_a_gate_app_name 2>/dev/null || true)
+          if [ -n "$app" ]; then
+            # `az containerapp` is an extension. Without this the first call may stop and ask whether to install it.
+            az config set extension.use_dynamic_install=yes_without_prompt
+            image=$(az containerapp show --name "$app" \
+              --resource-group "$(terraform output -raw region_a_resource_group)" \
+              --query "properties.template.containers[0].image" --output tsv)
+            echo "TF_VAR_gate_image=${image#*/}" >> "$GITHUB_ENV"
+          fi
+      - run: terraform plan -input=false -lock-timeout=5m

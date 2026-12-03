@@ -1,0 +1,128 @@
+# DRAFT. This workflow has never run.
+#
+# It is kept here, outside .github/workflows, so that GitHub does not run it. plan.yml lists what to set.
+#
+# drill.py rehearses a region failing on one computer. This is the same rehearsal on Azure, started by hand:
+#
+#   1. Turn off region A's service, so Front Door's health probe starts failing.
+#   2. Promote region B's database. Azure does not do this by itself.
+#   3. Ask the front door for its health every two seconds and time three things: when it first answers from
+#      region B, how long the promotion took, and when region B first says it can take writes.
+#
+# What it does not measure: events lost. Nothing sends events during this drill. Region A's database is also
+# left running, so the replica is as far behind as it happened to be and no further. Losing the database
+# itself, with sites sending, is the drill that would test the queue, and it is not written.
+#
+# Afterwards region A's service is off and the two databases no longer follow each other, which is not what
+# the Terraform describes. Run the teardown and then the deploy to get back to the start.
+
+name: OpenGate failover drill
+
+on:
+  workflow_dispatch:
+    inputs:
+      confirm:
+        description: 'Type "fail region a" to run the drill'
+        required: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: opengate-terraform
+  cancel-in-progress: false
+
+defaults:
+  run:
+    working-directory: 16_opengate/infra
+
+jobs:
+  drill:
+    if: inputs.confirm == 'fail region a'
+    runs-on: ubuntu-latest
+    environment: test
+    timeout-minutes: 45
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      ARM_USE_OIDC: "true"
+      ARM_USE_AZUREAD: "true"
+      ARM_CLIENT_ID: ${{ vars.AZURE_CLIENT_ID }}
+      ARM_TENANT_ID: ${{ vars.AZURE_TENANT_ID }}
+      ARM_SUBSCRIPTION_ID: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+      TF_IN_AUTOMATION: "true"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: "1.17.2"
+          terraform_wrapper: false
+      - uses: azure/login@v2
+        with:
+          client-id: ${{ vars.AZURE_CLIENT_ID }}
+          tenant-id: ${{ vars.AZURE_TENANT_ID }}
+          subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+      - name: Open the saved state
+        run: >
+          terraform init -input=false
+          -backend-config="resource_group_name=${{ vars.TFSTATE_RESOURCE_GROUP }}"
+          -backend-config="storage_account_name=${{ vars.TFSTATE_STORAGE_ACCOUNT }}"
+          -backend-config="container_name=tfstate"
+          -backend-config="key=opengate.tfstate"
+
+      - name: Fail region A, promote region B, and time it
+        run: |
+          host=$(terraform output -raw front_door_host_name)
+          app_a=$(terraform output -raw region_a_gate_app_name)
+          group_a=$(terraform output -raw region_a_resource_group)
+          replica=$(terraform output -raw postgres_replica_name)
+          replica_group=$(terraform output -raw postgres_replica_resource_group)
+          # `az containerapp` is an extension. Without this the first call may stop and ask whether to install it.
+          az config set extension.use_dynamic_install=yes_without_prompt
+
+          before=$(curl --silent --max-time 5 "https://$host/healthz" || true)
+          echo "Before: $before"
+          case "$before" in
+            *'"region":"a"'*'"writable":true'* | *'"writable":true'*'"region":"a"'*) ;;
+            *) echo "Region A is not the one answering, so there is nothing to fail over from." >&2; exit 1 ;;
+          esac
+
+          # Ask the front door every two seconds, in the background, and keep every answer with its time.
+          start=$(date +%s)
+          ( while true; do
+              answer=$(curl --silent --max-time 2 --write-out ' %{http_code}' "https://$host/healthz" || true)
+              echo "$(( $(date +%s) - start )) ${answer:-no answer}" >> "$RUNNER_TEMP/timeline.txt"
+              sleep 2
+            done ) &
+          watcher=$!
+
+          az containerapp ingress disable --name "$app_a" --resource-group "$group_a" --output none
+          echo "Region A's service was turned off after $(( $(date +%s) - start )) seconds."
+
+          promote_start=$(date +%s)
+          az postgres flexible-server replica promote --resource-group "$replica_group" --name "$replica" \
+            --promote-mode standalone --promote-option forced --yes --output none
+          promote_seconds=$(( $(date +%s) - promote_start ))
+
+          # Give Front Door up to fifteen minutes to answer from region B with a database that takes writes.
+          for attempt in $(seq 1 450); do
+            if tail -n 1 "$RUNNER_TEMP/timeline.txt" | grep -q '"region":"b"' &&
+               tail -n 1 "$RUNNER_TEMP/timeline.txt" | grep -q '"writable":true'; then
+              break
+            fi
+            sleep 2
+          done
+          kill "$watcher"
+
+          first_b=$(grep -m 1 '"region":"b"' "$RUNNER_TEMP/timeline.txt" | cut -d ' ' -f 1 || true)
+          first_writable=$(grep '"region":"b"' "$RUNNER_TEMP/timeline.txt" | grep -m 1 '"writable":true' | cut -d ' ' -f 1 || true)
+          {
+            echo "## Failover drill"
+            echo "- Front Door first answered from region B after ${first_b:-never} seconds"
+            echo "- The promotion took ${promote_seconds} seconds"
+            echo "- Region B first said it could take writes after ${first_writable:-never} seconds"
+            echo "- Answers with no healthy region: $(grep -c -v ' 200$' "$RUNNER_TEMP/timeline.txt" || true) of $(wc -l < "$RUNNER_TEMP/timeline.txt")"
+          } >> "$GITHUB_STEP_SUMMARY"
+          cat "$RUNNER_TEMP/timeline.txt"
+          [ -n "$first_writable" ]

@@ -1,0 +1,71 @@
+# Two regions on one computer, for drill.py. Region A has the primary database, region B a streaming replica.
+# drill.py makes up a password for each run and passes it in, so none is written down here.
+name: opengate
+
+x-api: &api
+  build: .
+  restart: "no"
+
+services:
+  pg-a:
+    image: postgres:17
+    environment:
+      POSTGRES_PASSWORD: ${OPENGATE_LOCAL_PASSWORD:?drill.py sets this}
+      POSTGRES_DB: opengate
+    # The stock image only lets replicas connect from inside the container. This adds one line allowing them
+    # from the compose network, with the same password check as everything else. Locally the replica signs in
+    # as the superuser. Azure runs replication itself and none of this applies there.
+    entrypoint:
+      - bash
+      - -c
+      - |
+        echo 'echo "host replication all all scram-sha-256" >> "$$PGDATA/pg_hba.conf"' > /docker-entrypoint-initdb.d/10-replication.sh
+        exec docker-entrypoint.sh postgres
+    ports: ["127.0.0.1:54321:5432"]
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "postgres", "-d", "opengate"]
+      interval: 1s
+      timeout: 3s
+      retries: 60
+
+  pg-b:
+    image: postgres:17
+    user: postgres
+    environment:
+      PGPASSWORD: ${OPENGATE_LOCAL_PASSWORD:?drill.py sets this}
+    # Copy the primary once, then start as its replica. -R writes the settings that make it follow pg-a.
+    entrypoint:
+      - bash
+      - -c
+      - |
+        until pg_basebackup -h pg-a -U postgres -D "$$PGDATA" -R -X stream; do sleep 1; done
+        chmod 700 "$$PGDATA"
+        exec postgres
+    depends_on:
+      pg-a: {condition: service_healthy}
+    ports: ["127.0.0.1:54322:5432"]
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "postgres", "-d", "opengate"]
+      interval: 1s
+      timeout: 3s
+      retries: 60
+
+  api-a:
+    <<: *api
+    environment:
+      OPENGATE_SECRET: ${OPENGATE_LOCAL_SECRET:?drill.py sets this}
+      OPENGATE_DATABASE_HOST: pg-a
+      OPENGATE_DATABASE_PASSWORD: ${OPENGATE_LOCAL_PASSWORD:?drill.py sets this}
+    depends_on:
+      pg-a: {condition: service_healthy}
+    ports: ["127.0.0.1:8001:8000"]
+
+  api-b:
+    <<: *api
+    environment:
+      OPENGATE_SECRET: ${OPENGATE_LOCAL_SECRET:?drill.py sets this}
+      OPENGATE_DATABASE_HOST: pg-b
+      OPENGATE_DATABASE_PASSWORD: ${OPENGATE_LOCAL_PASSWORD:?drill.py sets this}
+    depends_on:
+      pg-b: {condition: service_healthy}
+    ports: ["127.0.0.1:8002:8000"]

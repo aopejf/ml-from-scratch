@@ -1,0 +1,4 @@
+# What the container needs to run api.py. The same versions the tests ran against.
+fastapi==0.165.1
+uvicorn==0.55.0
+pg8000==1.31.7

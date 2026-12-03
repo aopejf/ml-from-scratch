@@ -58,9 +58,10 @@ TABLES = {
 }
 
 
-def open_store(path=":memory:"):
-    """A new, empty region database: project 14's tables and checks plus the tables above."""
-    db = sqlite3.connect(path)
+def open_store(path=":memory:", **options):
+    """A new, empty region database: project 14's tables and checks plus the tables above.
+    `options` go to sqlite3.connect: the web service passes check_same_thread=False and guards the database with a lock."""
+    db = sqlite3.connect(path, **options)
     db.executescript((TILLS / "schema.sql").read_text(encoding="utf-8"))
     db.executescript(EXTRA)
     db.executescript((TILLS / "checks.sql").read_text(encoding="utf-8"))
@@ -95,7 +96,10 @@ def receive(db, site_id, events, oldest=None):
     the number returned. So whatever a site resends, each event is applied once and in order.
 
     `oldest` is the lowest number the site can still send. If that is past the next one we need, the events
-    between are gone for good: they are written to `gaps` and the checkpoint moves on."""
+    between are gone for good: they are written to `gaps` and the checkpoint moves on. A batch whose own first
+    event is older than `oldest` contradicts itself and is refused: taking it would write that event down as lost."""
+    if events and oldest is not None and oldest > events[0]["seq"]:
+        raise ValueError("oldest is later than the first event in the batch")
     held = checkpoint(db, site_id)
     with db:  # one transaction: the events and the checkpoint land together or not at all
         if oldest is not None and oldest > held + 1:

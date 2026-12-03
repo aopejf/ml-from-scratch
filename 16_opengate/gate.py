@@ -2,7 +2,7 @@
 The gate's question, and who is allowed to see what.
 
 A camera reads a plate and the gate asks: is this a paying member? The answer has to come back before the
-driver notices, so it is three indexed lookups and no scan of the tables.
+driver notices, so it is two small queries over three indexes and no scan of the tables.
 
 Locally a signed token says who is asking. It is a stand-in made by hand: one shared key, with no key
 rotation, no audience and no way to withdraw a token. On Azure the token comes from Microsoft Entra ID,
@@ -23,9 +23,13 @@ PAID_BY_MONTH = """SELECT MAX(status = 'approved') FROM membership_charges WHERE
 def months_unpaid(db, member_id):
     """How many of the member's latest billed months in a row went unpaid. 0 if the latest month was paid.
     A month counts as paid if any attempt to charge the card went through."""
-    months = db.execute(PAID_BY_MONTH, (member_id,))
+    return unpaid_run(paid for (paid,) in db.execute(PAID_BY_MONTH, (member_id,)))
+
+
+def unpaid_run(months):
+    """Count the unpaid months at the front of a list that has the newest month first."""
     count = 0
-    for (paid,) in months:
+    for paid in months:
         if paid:
             break
         count += 1
@@ -34,13 +38,18 @@ def months_unpaid(db, member_id):
 
 def decide(db, plate):
     """What the gate should do for this plate: open, ask the driver to pay, or send them to the attendant."""
-    row = db.execute(FIND_MEMBER, (plate,)).fetchone()
-    if row is None:
+    return verdict(db.execute(FIND_MEMBER, (plate,)).fetchone(), lambda member_id: months_unpaid(db, member_id))
+
+
+def verdict(member, unpaid_months):
+    """The gate's rule, apart from any database. `member` is (member_id, cancelled) or None when the plate is
+    unknown. `unpaid_months(member_id)` is asked only for a live member. pg_store.py uses this same rule."""
+    if member is None:
         return {"answer": "pay", "reason": "not a member", "member_id": None}
-    member_id, cancelled = row
+    member_id, cancelled = member
     if cancelled is not None:  # any date counts: the made-up data has no cancellation set for a future day
         return {"answer": "pay", "reason": "membership cancelled", "member_id": member_id}
-    unpaid = months_unpaid(db, member_id)
+    unpaid = unpaid_months(member_id)
     if unpaid >= 2:  # the same line project 14's unpaid member check draws
         return {"answer": "attendant", "reason": f"card has failed {unpaid} months running", "member_id": member_id}
     return {"answer": "open", "reason": "member in good standing", "member_id": member_id}

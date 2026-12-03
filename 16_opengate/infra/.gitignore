@@ -1,0 +1,19 @@
+# Downloaded providers and modules. Rebuilt by terraform init.
+.terraform/
+
+# State can hold resource details in plain text. It belongs in the remote
+# backend, never in git.
+*.tfstate
+*.tfstate.*
+
+# Variable files can hold real addresses and names. Only the example is kept.
+*.tfvars
+*.tfvars.json
+!example.tfvars
+
+# Written when Terraform crashes.
+crash.log
+crash.*.log
+
+# Saved plans can hold the same details as state.
+*.tfplan

@@ -1,0 +1,79 @@
+# DRAFT. This workflow has never run.
+#
+# It is kept here, outside .github/workflows, so that GitHub does not run it. plan.yml lists what to set.
+#
+# Every night it deletes the parts that cost money by the hour: both PostgreSQL servers, Front Door, both
+# Container Apps environments, both Event Hubs namespaces and the private endpoints. The next deploy puts
+# them back.
+#
+# It leaves the registry, the vault, the raw events, the budget, the policies and the GitHub identity. A full
+# `terraform destroy` would delete the identity this job is signed in as, part way through its own run.
+#
+# Two things to know before relying on it:
+#
+# - It runs in the same environment as the deploy. If that environment has a required reviewer, this job
+#   waits for a click every night. A second identity that may only delete is the fix, and it is not built.
+#   Until then the budget alerts in governance.tf are the safety net for a forgotten deployment.
+# - Deleting the primary database deletes what is in it. This is for a practice deployment with made-up data.
+
+name: OpenGate nightly teardown
+
+on:
+  schedule:
+    - cron: "0 4 * * *" # 04:00 UTC, late evening in the eastern United States
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: opengate-terraform
+  cancel-in-progress: false
+
+defaults:
+  run:
+    working-directory: 16_opengate/infra
+
+jobs:
+  teardown:
+    runs-on: ubuntu-latest
+    environment: test
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      ARM_USE_OIDC: "true"
+      ARM_USE_AZUREAD: "true"
+      ARM_CLIENT_ID: ${{ vars.AZURE_CLIENT_ID }}
+      ARM_TENANT_ID: ${{ vars.AZURE_TENANT_ID }}
+      ARM_SUBSCRIPTION_ID: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+      TF_IN_AUTOMATION: "true"
+      TF_VAR_alert_email: ${{ secrets.ALERT_EMAIL }}
+      TF_VAR_github_repository: ${{ github.repository }}
+      TF_VAR_github_environment: test
+    steps:
+      - uses: actions/checkout@v4
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: "1.17.2"
+      - name: Open the saved state
+        run: >
+          terraform init -input=false
+          -backend-config="resource_group_name=${{ vars.TFSTATE_RESOURCE_GROUP }}"
+          -backend-config="storage_account_name=${{ vars.TFSTATE_STORAGE_ACCOUNT }}"
+          -backend-config="container_name=tfstate"
+          -backend-config="key=opengate.tfstate"
+      - name: Delete what is billed by the hour
+        # Terraform also deletes whatever depends on these: the container apps, the Front Door routes and
+        # firewall, the database's endpoints and its alerts.
+        run: >
+          terraform destroy -input=false -auto-approve -lock-timeout=5m
+          -target=azurerm_postgresql_flexible_server.replica
+          -target=azurerm_postgresql_flexible_server.primary
+          -target=azurerm_cdn_frontdoor_profile.main
+          -target=azurerm_cdn_frontdoor_firewall_policy.main
+          -target=azurerm_private_endpoint.storage
+          -target=module.region_a.azurerm_container_app_environment.this
+          -target=module.region_b.azurerm_container_app_environment.this
+          -target=module.region_a.azurerm_eventhub_namespace.this
+          -target=module.region_b.azurerm_eventhub_namespace.this
