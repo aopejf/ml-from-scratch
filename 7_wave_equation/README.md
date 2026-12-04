@@ -29,7 +29,10 @@ The time step must stay below `dx / (c·√2)` (the CFL condition) or the simula
 
 ## Does it match real physics?
 
-![Snapshots, the energy check and the frequency check](result.png)
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="result_dark.png">
+  <img src="result.png" alt="The skin seen from above at four moments, the energy check and the frequency check">
+</picture>
 
 Two checks against answers that come from pen-and-paper maths, not from this code:
 

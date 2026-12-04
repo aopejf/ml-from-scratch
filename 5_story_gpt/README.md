@@ -17,7 +17,10 @@ It writes grammatical sentences, keeps a character through a story, and usually 
 It still loses the plot in the middle. `samples.md` shows the same prompt at eight points in training,
 from random word pieces to this.
 
-![Loss during training](result.png)
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="result_dark.png">
+  <img src="result.png" alt="Loss during training, and whether the model memorised its stories or learned from them">
+</picture>
 
 ## Before and after
 
@@ -33,7 +36,7 @@ from random word pieces to this.
 The attention code is the same file in both (`3_mini_gpt/gpt.py`). The gains came from the tokenizer,
 more data, and a bigger model trained for longer.
 
-Loss fell from 8.52 to 1.95 on stories the model never saw. Loss on its training stories was 1.93, so it
+Loss fell from 8.49 to 1.95 on stories the model never saw. Loss on its training stories was 1.93, so it
 learned general patterns and did not memorise. (The two projects' loss numbers cannot be compared with
 each other: guessing 1 letter of 65 is an easier task than guessing 1 piece of 4,096.)
 
@@ -141,6 +144,7 @@ python train.py 6.5
 - `prepare_data.py`: learns the tokenizer and turns the stories into numbers.
 - `model.py`: builds the model and writes text with it.
 - `train.py`: time-limited training with checkpoints.
+- `chart.py`: draws `result.png` from `history.json`, the loss at every check that `train.py` saves.
 - `generate.py`, `demo.py`, `demo.html`: ways to use the trained model.
 - `evaluate.py`, `evaluation.md`: the scored test and its results.
 - `export_web.py`, `../docs/`: the version that runs in a browser with no server.

@@ -10,7 +10,10 @@ machine-learning library does the learning.
 
 [Open the interactive page](https://aopejf.github.io/ml-from-scratch/loans/)
 
-![Model comparison, calibration, the profit curve and the recession detector](result.png)
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="result_dark.png">
+  <img src="result.png" alt="Model comparison, calibration, the profit curve and the recession detector">
+</picture>
 
 This is a worked method. The customer data is real and public. The profit and loss rates are my assumptions, and
 you can change them on the page.

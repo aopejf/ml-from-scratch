@@ -100,32 +100,122 @@ said = [predicted[group == g].mean() for g in range(10)]
 happened = [truth[group == g].mean() for g in range(10)]
 
 # ---------------------------------------------------------------------------
-# 6. Pictures.
+# 6. Pictures: result.png for a light page, result_dark.png for a dark one.
+#    The look (colours, type) lives in ../_look/look.py and is shared by every project.
 # ---------------------------------------------------------------------------
-colours = {"At random": "#9a948a", "Simple rule: fewest washes": "#d9a441", "Logistic regression": "#2a6fdb", "Boosted trees": "#c0392b"}
-fig, axes = plt.subplots(1, 3, figsize=(18, 5.4))
+import sys
 
+sys.path.insert(0, str(here.parent / "_look"))
+import look
+
+MODEL, RANDOM = "Boosted trees", "At random"
+SHOWN = 0.40  # the curves are drawn up to this share of members contacted
 share = np.arange(1, len(truth) + 1) / len(truth)
-for name, scores in risk.items():
-    found = np.cumsum(truth[np.argsort(-scores)]) / truth.sum()
-    axes[0].plot(share * 100, found * 100, label=name, color=colours[name], lw=2)
-axes[0].axvline(CAN_CONTACT * 100, color="black", ls=":", lw=1)
-axes[0].set_xlabel("% of members contacted (riskiest first)")
-axes[0].set_ylabel("% of all cancellers reached")
-axes[0].set_title("How many cancellers you reach")
-axes[0].legend(loc="lower right")
+found = {name: np.cumsum(truth[np.argsort(-scores)]) / truth.sum() for name, scores in risk.items()}
+facts = [table.columns[i].replace("_", " ") for i in order]
+drops = importance.importances_mean[order]
+trap = drops[facts.index("rainy days last month")]  # the column make_data.py put in with no effect on cancelling
+furthest_off = max(abs(s - h) for s, h in zip(said, happened))
+money = lambda amount: f"{'-' if amount < 0 else ''}${abs(amount):,.0f}"
 
-axes[1].barh([table.columns[i].replace("_", " ") for i in order], importance.importances_mean[order], color="#c0392b")
-axes[1].set_title("What the model relies on")
-axes[1].set_xlabel("drop in ranking score when scrambled")
 
-axes[2].plot([0, max(said)], [0, max(said)], color="black", ls=":", lw=1, label="perfectly honest")
-axes[2].plot(said, happened, "o-", color="#c0392b", label="boosted trees")
-axes[2].set_xlabel("chance of cancelling the model gave")
-axes[2].set_ylabel("share who really cancelled")
-axes[2].set_title("Are its percentages honest?")
-axes[2].legend()
+def spread(values, gap):
+    """Move label heights apart until no two are closer than gap. The order is kept."""
+    order = np.argsort(values)
+    y = np.array(values, dtype=float)[order]
+    for _ in range(300):
+        for i in range(1, len(y)):
+            short = gap - (y[i] - y[i - 1])
+            if short > 0:
+                y[i - 1] -= short / 2
+                y[i] += short / 2
+    out = np.empty_like(y)
+    out[order] = y
+    return out
 
-fig.tight_layout()
-fig.savefig(here / "result.png", dpi=110)
-print("\nSaved result.png")
+
+for t in look.modes():
+    fig = plt.figure(figsize=(13, 12.4))
+    first = look.header(fig, "06  Membership churn", f"{results[MODEL][0] / results[RANDOM][0]:.1f}x",
+                        ["as many cancellers reached as contacting at random,", f"when a model picks which {CAN_CONTACT:.0%} of members get the offer"],
+                        [f"{len(members):,} made-up members", f"{len(test_x):,} held back for the test", f"{truth.sum()} of those cancelled",
+                         f"{n_contact} can be contacted", "profit rests on 3 assumptions"], t)
+    top = fig.add_gridspec(1, 2, width_ratios=[5, 7], left=0.05, right=0.975, top=first, bottom=0.47, wspace=0.2)
+    low = fig.add_gridspec(1, 2, width_ratios=[7, 5], left=0.05, right=0.975, top=0.322, bottom=0.08, wspace=0.2)
+    shade = dict(zip(risk, [t.pale, t.mid, t.ink, t.accent]))
+
+    # Cancellers reached by each way of choosing: the name sits above its bar.
+    ax = fig.add_subplot(top[0])
+    reached = [results[name][0] for name in results]
+    ax.barh(range(len(results)), reached, color=[t.accent if name == MODEL else t.ink for name in results], height=0.2)
+    for i, name in enumerate(results):
+        ax.text(0, i + 0.2, name, va="bottom", fontsize=10, color=t.ink)
+        ax.annotate(f"{reached[i]}", (reached[i], i), xytext=(6, 0), textcoords="offset points", va="center", fontsize=10.5, fontfamily=look.FIGURES, color=t.ink, bbox=dict(fc=t.surface, ec="none", pad=1.5))
+        ax.annotate(f"est. profit {money(results[name][3])}", (reached[i], i), xytext=(14 + 5.8 * len(str(reached[i])), 0), textcoords="offset points", va="center",
+                    fontsize=9, fontfamily=look.FIGURES, color=t.quiet, bbox=dict(fc=t.surface, ec="none", pad=1.5))
+    ax.set_xlim(0, max(reached) * 1.75)
+    ax.set_ylim(-0.45, len(results) - 0.3)
+    ax.set_yticks([])
+    ax.grid(False)
+    ax.grid(axis="x", color=t.rule, lw=0.8)
+    ax.set_xlabel(f"Cancellers among the {n_contact} members contacted")
+    look.figures(ax)
+    look.title(ax, "Fig 1  Cancellers reached, by who chose the list", f"The model reaches {results[MODEL][0]} of the {truth.sum()} cancellers,\na list picked at random {results[RANDOM][0]}, and it loses money", t)
+
+    # The same comparison at every budget, not only 10%.
+    ax = fig.add_subplot(top[1])
+    upto = share <= SHOWN
+    ax.axvline(CAN_CONTACT * 100, color=t.quiet, lw=0.8, ls=(0, (2, 3)), zorder=1)
+    for name in risk:
+        ax.plot(share[upto] * 100, found[name][upto] * 100, color=shade[name], lw=2 if name == MODEL else 1.5)
+        ax.scatter([CAN_CONTACT * 100], [results[name][1] * 100], s=34, color=shade[name], edgecolor=t.surface, linewidth=1, zorder=4)
+    ends = [found[name][upto][-1] * 100 for name in risk]
+    ceiling = max(ends) * 1.14
+    for name, end, height in zip(risk, ends, spread(ends, ceiling / 13)):
+        ax.plot([SHOWN * 100.8, SHOWN * 103.5], [end, height], color=t.quiet, lw=0.6)
+        ax.text(SHOWN * 104.5, height, name.split(":")[0], va="center", fontsize=9.5, color=t.ink if name == MODEL else t.quiet,
+                bbox=dict(fc=t.surface, ec="none", pad=1.5))
+    ax.text(CAN_CONTACT * 100 + 0.7, ceiling * 0.975, f"the {CAN_CONTACT:.0%} you can contact", va="top", fontsize=9.5, color=t.quiet)
+    ax.set_xlim(0, SHOWN * 128)
+    ax.set_ylim(0, ceiling)
+    ax.set_xticks(np.arange(0, SHOWN * 100 + 1, 10))
+    ax.xaxis.set_major_formatter(lambda v, _: f"{v:.0f}%")
+    ax.yaxis.set_major_formatter(lambda v, _: f"{v:.0f}%")
+    ax.set_xlabel("Members contacted, riskiest first")
+    ax.set_ylabel("Share of all cancellers reached")
+    look.figures(ax)
+    look.title(ax, "Fig 2  Cancellers reached at every budget", f"The first {CAN_CONTACT:.0%} of the model's list holds {results[MODEL][1]:.0%} of all\ncancellers. The same share picked at random holds {results[RANDOM][1]:.0%}", t)
+
+    # What the model relies on. The names sit inside the plot, left of where the bars start.
+    ax = fig.add_subplot(low[0])
+    ax.barh(range(len(drops)), drops, color=t.ink, height=0.3)
+    for i, (fact, drop) in enumerate(zip(facts, drops)):
+        ax.text(-drops.max() * 0.02, i, fact, ha="right", va="center", fontsize=9.5, color=t.ink)
+        ax.text(max(drop, 0) + drops.max() * 0.012, i, f"{round(drop, 3) + 0:.3f}", va="center", fontsize=9, fontfamily=look.FIGURES, color=t.ink if round(drop, 3) else t.quiet)
+    ax.set_xlim(-drops.max() * 0.4, drops.max() * 1.12)
+    ax.set_ylim(-0.7, len(drops) - 0.3)
+    ax.set_yticks([])
+    ax.set_xticks([tick for tick in ax.get_xticks() if 0 <= tick <= drops.max() * 1.12])
+    ax.grid(False)
+    ax.grid(axis="x", color=t.rule, lw=0.8)
+    ax.set_xlabel("Drop in ranking score when that fact is scrambled")
+    look.figures(ax)
+    look.title(ax, "Fig 3  What the model relies on", f"{facts[-1].capitalize()} and {facts[-2]} lead.\nRainy days, put in as a trap with no effect, scores {round(trap, 3) + 0:.3f}", t)
+
+    # Are its percentages honest?
+    ax = fig.add_subplot(low[1])
+    edge = max(max(said), max(happened)) * 1.1
+    ax.plot([0, edge], [0, edge], color=t.quiet, lw=0.8, ls=(0, (2, 3)))
+    ax.plot(said, happened, color=t.accent, lw=1.5, marker="o", markersize=6.5, markeredgecolor=t.surface, markeredgewidth=1)
+    ax.set_xlim(0, edge)
+    ax.set_ylim(0, edge)
+    ax.xaxis.set_major_formatter(lambda v, _: f"{v:.0%}")
+    ax.yaxis.set_major_formatter(lambda v, _: f"{v:.0%}")
+    ax.set_xlabel("Chance of cancelling the model gave")
+    ax.set_ylabel("Share who really cancelled")
+    look.figures(ax)
+    look.title(ax, "Fig 4  Are its percentages honest?", f"The share who cancel is never more than\n{furthest_off * 100:.1f} points from the chance it gave", t,
+               key=[(t.accent, "members in ten equal groups"), (t.quiet, "perfectly honest")])
+
+    look.footer(fig, f"Source: churn.py on members.csv, invented by make_data.py. Profit assumes a ${OFFER_COST:.0f} offer that keeps {OFFER_WORKS:.0%} of cancellers for {MONTHS_KEPT} more months.", t)
+    look.save(fig, here / "result", t)

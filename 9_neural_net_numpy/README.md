@@ -7,7 +7,10 @@ trained on, with the path gradient descent took drawn on top.
 
 ## Result
 
-![The learned boundary, the loss curve, and the landscape with the path](result.png)
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="result_dark.png">
+  <img src="result.png" alt="The learned boundary, the loss curve, and the landscape with the path">
+</picture>
 
 - **The task:** tell two interleaved spirals apart. No straight line can do it.
 - **The network:** 2 inputs, two layers of 16 neurons (tanh), 1 output (sigmoid). 337 parameters.
@@ -27,7 +30,7 @@ Those two directions hold 98.6% of the path's movement, so the flat picture is a
 
 What the picture shows: the path starts on a high plateau, jitters while the step size is too large for
 the terrain (the spikes at the start of the loss curve), then finds a valley and follows its floor in a
-long curve. The end point is not at the darkest spot. With data this cleanly separable the loss can always
+long curve. The end point is not at the lowest spot. With data this cleanly separable the loss can always
 be pushed a little lower, so the valley has no bottom and training was still creeping along it when it stopped.
 
 ## What is written by hand
@@ -54,4 +57,4 @@ python neural_net.py
 - The landscape is a 2D slice of a 337-dimensional surface. It is accurate along the path and says nothing about the other 335 directions.
 - Plain gradient descent on the full dataset, with no momentum or mini-batches. Project 1 covers the better optimizers.
 - A toy problem: 400 points, two features, almost no noise. 100% on new points is expected here and would be suspicious on real data.
-- The 3D picture shows loss in powers of ten, so the valley looks steeper than it would on a plain scale.
+- The 3D animation shows loss in powers of ten, so the valley looks steeper than it would on a plain scale.

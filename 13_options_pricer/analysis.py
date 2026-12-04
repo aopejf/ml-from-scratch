@@ -9,12 +9,13 @@ Options pricer: the full run.
 4. Futures imagined by the diffusion model: do they behave like real markets where a bell curve does not?
 5. Options priced on those futures: how much of the smile do they explain?
 
-Writes results.json, data.js and result.png, and copies the web page to docs/options.
+Writes results.json, data.js, result.png and result_dark.png, and copies the web page to docs/options.
 """
 
 import json
 import math
 import shutil
+import sys
 from pathlib import Path
 
 import matplotlib
@@ -247,79 +248,123 @@ print(f"   The diffusion model's futures explain {shape['share_explained']:.0%} 
 # ---------------------------------------------------------------------------
 # Chart
 # ---------------------------------------------------------------------------
-INK, QUIET, RULE = "#111111", "#5c5c5c", "#e4e4e4"
-BLUE, RED, GREEN, GREY = "#0b35d6", "#c00000", "#0b7a53", "#8c8c8c"
-plt.rcParams.update({"font.family": ["Segoe UI", "DejaVu Sans"], "font.size": 10, "text.color": INK,
-                     "axes.edgecolor": INK, "axes.linewidth": 0.8, "axes.labelcolor": QUIET, "axes.labelsize": 9.5,
-                     "xtick.color": QUIET, "ytick.color": QUIET, "xtick.labelsize": 9, "ytick.labelsize": 9,
-                     "axes.spines.top": False, "axes.spines.right": False, "axes.spines.left": False,
-                     "ytick.left": False, "axes.grid": True, "axes.grid.axis": "y", "grid.color": RULE, "grid.linewidth": 0.8,
-                     "axes.axisbelow": True, "legend.frameon": False, "legend.fontsize": 9, "legend.labelcolor": QUIET,
-                     "lines.solid_capstyle": "round"})
+# The look (colours, type, the light and dark versions) lives in ../_look/look.py and is shared by every project.
+sys.path.insert(0, str(here.parent / "_look"))
+import look  # noqa: E402
 
-
-def heading(ax, words):
-    """A chart title set like a line of the write-up: serif, plain weight, flush left."""
-    ax.set_title(words, loc="left", pad=12, fontfamily=["Georgia", "DejaVu Serif"], fontsize=12.5, fontweight="normal", color=INK)
-
-
-fig, axes = plt.subplots(2, 2, figsize=(13, 9.2))
-
-ax = axes[0, 0]
-prices = np.linspace(0.8 * spot, 1.2 * spot, 81)
-ax.plot(prices, [options.value(p, at_the_money, years, rate, 0.16, dividend, "call") for p in prices], color=INK, lw=2, label="Worth today")
-ax.plot(prices, np.maximum(prices - at_the_money, 0), color=GREY, lw=1.6, ls="--", label="Worth on the last day")
+days = market["days_to_expiry"]
 d = greek_table["call"]["delta"]["engine"]
-ax.plot([spot - 45, spot + 45], [formula["call"] - 45 * d, formula["call"] + 45 * d], color=BLUE, lw=1.4)
-ax.scatter([spot], [formula["call"]], color=BLUE, zorder=3, s=36, edgecolor="white", linewidth=1.4)
-ax.annotate(f"at \\${spot:.0f} it gains \\${d:.2f} for each\n\\$1 the share rises (delta)", (spot, formula["call"]), xytext=(-150, 58),
-            textcoords="offset points", fontsize=9, color=BLUE, arrowprops=dict(arrowstyle="-", color=BLUE, lw=0.7, shrinkB=5))
-ax.xaxis.set_major_formatter(lambda v, _: f"${v:,.0f}")
-ax.yaxis.set_major_formatter(lambda v, _: f"${v:,.0f}")
-ax.set_xlabel("Share price")
-ax.legend(loc="upper left")
-heading(ax, f"A call at ${at_the_money:.0f} with {market['days_to_expiry']} days to run")
-
-ax = axes[0, 1]
-ax.axhline(methods["formula"], color=GREY, lw=1.6, ls="--", label=f"The formula, ${methods['formula']:.3f}")
-ax.plot([r["steps"] for r in tree_curve], [r["value"] for r in tree_curve], color=INK, lw=2, marker="o", ms=4.5, label="A tree, as I give it more steps")
-ax.errorbar([3500], [paths_value], yerr=[2 * paths_error], color=GREEN, marker="o", ms=5, capsize=4, lw=1.6, ls="none", label="200,000 imagined futures")
-ax.set_xscale("log")
-ax.xaxis.set_major_formatter(lambda v, _: f"{v:,.0f}")
-ax.yaxis.set_major_formatter(lambda v, _: f"${v:.2f}")
-ax.set_xlabel("Steps in the tree")
-ax.legend(loc="lower right")
-heading(ax, "Three ways to price the same put")
-
-ax = axes[1, 0]
+prices = np.linspace(0.8 * spot, 1.2 * spot, 81)
+worth_today = [options.value(p, at_the_money, years, rate, 0.16, dividend, "call") for p in prices]
 middle = (bins[:-1] + bins[1:]) / 2
-for moves, colour, dash, width, label in ((bell, GREY, "--", 1.6, "A bell curve, which the formula assumes"), (made, GREEN, "-", 2, "My diffusion model"),
-                                          (real, INK, "-", 2, "Real history since 1950")):
-    ax.plot(middle, np.maximum(np.histogram(100 * (np.exp(moves.sum(axis=1)) - 1), bins=bins)[0] / len(moves), 1e-5), color=colour, lw=width, ls=dash, label=label)
-ax.set_yscale("log")
-ax.set_ylim(1e-4, 0.3)
-ax.xaxis.set_major_formatter(lambda v, _: f"{v:+.0f}%" if v else "0%")
-ax.yaxis.set_major_formatter(lambda v, _: f"{v:.0%}" if v >= 0.01 else f"{100 * v:g}%")
-ax.set_xlabel("Change over three months")
-ax.set_ylabel("Share of three-month stretches")
-ax.legend(loc="lower center")
-heading(ax, "Where three months can end up")
+cents_apart = math.ceil(100 * (max(methods["formula"], methods["tree"], paths_value) - min(methods["formula"], methods["tree"], paths_value)))
+falls = {name: prints[name]["three_month_fall_20"] for name in ("real", "diffusion", "bell_curve")}
+at_90 = {"market": down_10, "diffusion": float(np.interp(0.9 * spot, matched.strike, matched.volatility)),
+         "bell_curve": float(np.interp(0.9 * spot, bell_smile.strike, bell_smile.volatility))}
+bell_share = shape["bell_curve"] / shape["market"]
 
-ax = axes[1, 1]
-ax.plot(smile.strike / spot * 100, smile.volatility * 100, color=INK, lw=2, label="The market, from real option prices")
-ax.fill_between(matched.strike / spot * 100, matched.low * 100, matched.high * 100, color=GREEN, alpha=0.15, lw=0)
-ax.plot(matched.strike / spot * 100, matched.volatility * 100, color=GREEN, lw=2, label="Futures from my diffusion model")
-ax.plot(bell_smile.strike / spot * 100, bell_smile.volatility * 100, color=GREY, lw=1.6, ls="--", label="Bell-curve futures")
-ax.set_xlim(79, 111)
-ax.xaxis.set_major_formatter(lambda v, _: f"{v:.0f}%")
-ax.yaxis.set_major_formatter(lambda v, _: f"{v:.0f}%")
-ax.set_xlabel("Strike, as a share of today's price")
-ax.set_ylabel("Volatility the price implies")
-ax.legend(loc="upper right")
-heading(ax, "The formula says this line should be flat")
+for t in look.modes():
+    fig = plt.figure(figsize=(13, 12.4))
+    first = look.header(fig, "13  What is an option worth?", f"{crash_row.mid / crash_flat:.1f}x",
+                        ["the formula's price is what buyers really pay", f"for an option that pays out if shares fall {1 - crash_strike / spot:.0%}"],
+                        [f"{len(quoted)} SPY option quotes, one day", "S&P 500 daily closes since 1950", f"{len(real):,} three-month stretches",
+                         f"{len(made):,} futures from my model", "real, public prices"], t)
+    clear = dict(fc=t.surface, ec="none", pad=2)  # behind a label, so no grid line runs through its words
+    top = fig.add_gridspec(1, 2, width_ratios=[5, 7], left=0.06, right=0.975, top=first, bottom=0.47, wspace=0.2)
+    low = fig.add_gridspec(1, 2, width_ratios=[7, 5], left=0.06, right=0.975, top=0.322, bottom=0.08, wspace=0.2)
 
-fig.tight_layout(h_pad=2.5, w_pad=3)
-fig.savefig(here / "result.png", dpi=130, facecolor="white")
+    # The option's value: a call against the share price, today and on its last day, with the engine's slope.
+    ax = fig.add_subplot(top[0])
+    ax.plot(prices, np.maximum(prices - at_the_money, 0), color=t.mid, lw=1.8)
+    ax.plot(prices, worth_today, color=t.ink, lw=2)
+    ax.plot([spot - 45, spot + 45], [formula["call"] - 45 * d, formula["call"] + 45 * d], color=t.accent, lw=1.8)
+    ax.scatter([spot], [formula["call"]], s=60, color=t.accent, edgecolor=t.surface, linewidth=1.4, zorder=4)
+    ax.annotate(f"at \\${spot:.0f} today", (spot, formula["call"]), textcoords="offset points", xytext=(-46, 57), va="center", ha="right",
+                fontsize=10.5, color=t.ink, arrowprops=dict(arrowstyle="-", color=t.quiet, lw=0.8, shrinkA=5, shrinkB=7, relpos=(1, 0.5)))
+    ax.annotate(f"+\\${d:.2f} for each \\$1\nthe share rises", (spot, formula["call"]), textcoords="offset points", xytext=(-46, 47),
+                va="top", ha="right", fontsize=9.5, fontfamily=look.FIGURES, color=t.quiet, linespacing=1.4)
+    ax.xaxis.set_major_formatter(lambda v, _: f"${v:,.0f}")
+    ax.yaxis.set_major_formatter(lambda v, _: f"${v:,.0f}")
+    ax.set_xlabel("Share price")
+    ax.set_ylabel("What the call is worth")
+    look.figures(ax)
+    look.title(ax, f"Fig 1  A call at ${at_the_money:.0f}, {days} days to run",
+               f"Today the call gains \\${d:.2f} for each \\$1 the\nshare rises: the slope my engine worked out", t,
+               key=[(t.ink, "worth today"), (t.mid, "worth on the last day"), (t.accent, "its slope today")])
+
+    # Three pricing methods for one put: the formula, a tree with more and more steps, an average over futures.
+    ax = fig.add_subplot(top[1])
+    beside = tree_steps[-1] * 2.6  # the futures have no steps: their answer sits to the right of the tree's last point
+    ax.axhline(methods["formula"], color=t.accent, lw=1.8, zorder=2)
+    ax.plot([r["steps"] for r in tree_curve], [r["value"] for r in tree_curve], color=t.ink, lw=2, marker="o", ms=5.5,
+            markeredgecolor=t.surface, markeredgewidth=1, zorder=3)
+    ax.errorbar([beside], [paths_value], yerr=[2 * paths_error], color=t.mid, marker="o", ms=5.5, capsize=4, lw=1.8, ls="none", zorder=3)
+    ax.annotate(f"{methods['paths_used']:,} imagined futures", (1, paths_value - 2 * paths_error), xycoords=ax.get_yaxis_transform(),
+                textcoords="offset points", xytext=(0, -12), va="top", ha="right", fontsize=10.5, color=t.ink, bbox=clear)
+    ax.annotate(f"\\${paths_value:.2f}, give or take \\${paths_error:.2f}\nthe bar is twice that", (1, paths_value - 2 * paths_error),
+                xycoords=ax.get_yaxis_transform(), textcoords="offset points", xytext=(0, -29), va="top", ha="right", fontsize=9.5,
+                fontfamily=look.FIGURES, color=t.quiet, linespacing=1.4, bbox=clear)
+    ax.set_xscale("log")
+    ax.set_xlim(tree_steps[0] * 0.8, beside * 1.35)
+    ax.set_xticks(tree_steps)
+    ax.minorticks_off()
+    ax.xaxis.set_major_formatter(lambda v, _: f"{v:,.0f}")
+    ax.yaxis.set_major_formatter(lambda v, _: f"${v:.2f}")
+    ax.set_xlabel("Steps in the tree")
+    ax.set_ylabel("Price of the put")
+    look.figures(ax)
+    look.title(ax, "Fig 2  Three ways to price the same put",
+               f"The formula, a tree and {methods['paths_used']:,} imagined futures\nland within {cents_apart} cents of each other, on \\${methods['formula']:.2f}", t,
+               key=[(t.accent, "the formula"), (t.ink, "a tree, as it gets more steps"), (t.mid, "the average over imagined futures")])
+
+    # Three-month outcomes: real history, the diffusion model's futures and the bell curve the formula assumes.
+    ax = fig.add_subplot(low[0])
+    ax.axvspan(bins[0], -20, color=t.pale, alpha=0.3, lw=0)
+    for moves, colour, width in ((bell, t.mid, 1.8), (made, t.accent, 2), (real, t.ink, 2)):
+        ax.plot(middle, np.maximum(np.histogram(100 * (np.exp(moves.sum(axis=1)) - 1), bins=bins)[0] / len(moves), 1e-5), color=colour, lw=width)
+    ax.set_yscale("log")
+    ax.set_ylim(1e-4, 0.3)
+    ax.set_xlim(bins[0], bins[-1])
+    ax.minorticks_off()
+    ax.text(-39, 0.2, "falls of over 20%", va="top", fontsize=10.5, color=t.ink)
+    ax.text(-39, 0.082, f"history     {falls['real']:.2%}\nmy model    {falls['diffusion']:.2%}\nbell curve  {falls['bell_curve']:.2%}", va="top",
+            fontsize=9.5, fontfamily=look.FIGURES, color=t.quiet, linespacing=1.4)
+    ax.xaxis.set_major_formatter(lambda v, _: f"{v:+.0f}%" if v else "0%")
+    ax.yaxis.set_major_formatter(lambda v, _: f"{v:.0%}" if v >= 0.01 else f"{100 * v:g}%")
+    ax.set_xlabel("Change over three months")
+    ax.set_ylabel("Share of three-month stretches")
+    look.figures(ax)
+    look.title(ax, "Fig 3  Where three months can end up",
+               f"A 20% fall came {falls['real'] / falls['bell_curve']:.0f} times as often in history as a bell\ncurve allows. My model's futures sit in between", t,
+               key=[(t.ink, "real history since 1950"), (t.accent, "my diffusion model"), (t.mid, "a bell curve, which the formula assumes")])
+
+    # The volatility smile: what real prices imply at each strike, against prices worked out on the two sets of futures.
+    ax = fig.add_subplot(low[1])
+    seen = smile[(smile.strike / spot * 100).between(79, 111)]
+    ax.plot(bell_smile.strike / spot * 100, bell_smile.volatility * 100, color=t.mid, lw=1.8)
+    ax.fill_between(matched.strike / spot * 100, matched.low * 100, matched.high * 100, color=t.accent, alpha=0.18, lw=0)
+    ax.plot(matched.strike / spot * 100, matched.volatility * 100, color=t.accent, lw=2)
+    ax.plot(seen.strike / spot * 100, seen.volatility * 100, color=t.ink, lw=2)
+    ax.axvline(90, color=t.quiet, lw=0.8, ls=(0, (2, 3)), zorder=1)
+    for name, colour, lift in (("market", t.ink, 9), ("diffusion", t.accent, 9), ("bell_curve", t.mid, -9)):
+        ax.scatter([90], [100 * at_90[name]], s=42, color=colour, edgecolor=t.surface, linewidth=1.2, zorder=4)
+        ax.annotate(f"{at_90[name]:.1%}", (90, 100 * at_90[name]), textcoords="offset points", xytext=(8, lift), va="center", ha="left",
+                    fontsize=9.5, fontfamily=look.FIGURES, color=t.ink)
+    ax.set_xlim(79, 111)
+    ax.set_ylim(100 * seen.volatility.min() - 2.5, 100 * seen.volatility.max() + 1)
+    ax.xaxis.set_major_formatter(lambda v, _: f"{v:.0f}%")
+    ax.yaxis.set_major_formatter(lambda v, _: f"{v:.0f}%")
+    ax.set_xlabel("Strike, as a share of today's price")
+    ax.set_ylabel("Volatility the price implies")
+    look.figures(ax)
+    look.title(ax, "Fig 4  The formula says this line should be flat",
+               f"Futures from my diffusion model explain\n{shape['share_explained']:.0%} of the market's tilt. A bell curve, "
+               + ("none" if round(100 * bell_share) == 0 else f"{bell_share:.0%}"), t,
+               key=[(t.ink, "the market"), (t.accent, "my model's futures"), (t.mid, "bell-curve futures")])
+
+    look.footer(fig, f"Source: analysis.py. S&P 500 closes since 1950 and SPY option quotes for {market['price_date']} from Yahoo Finance, "
+                "interest rate from FRED. Real prices, not advice.", t)
+    look.save(fig, here / "result", t)
 
 site = here.parent / "docs" / "options"
 site.mkdir(parents=True, exist_ok=True)

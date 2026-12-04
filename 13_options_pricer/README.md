@@ -16,7 +16,10 @@ Three parts come from earlier in this repository, where I wrote them by hand:
 
 [Open the interactive pricer](https://aopejf.github.io/ml-from-scratch/options/)
 
-![The option's value, three pricing methods, three-month outcomes and the volatility smile](result.png)
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="result_dark.png">
+  <img src="result.png" alt="The option's value, three pricing methods, three-month outcomes and the volatility smile">
+</picture>
 
 This is a worked method and I am not suggesting anyone trade on it. The prices are real and public: the S&P 500
 since 1950, and one day of quotes (2026-11-24) for options on SPY, the fund that tracks it.
@@ -35,7 +38,7 @@ A three-month put on SPY at $719, at 16% volatility:
 | Method | Price |
 |---|---|
 | The Black-Scholes formula | $20.9998 |
-| A tree of 1,000 up and down moves | $20.9987 |
+| A tree of 2,000 up and down moves | $20.9987 |
 | The average over 200,000 imagined futures | $21.03, give or take $0.07 |
 
 The formula only handles an option you must hold to the end. The tree can also price one you may use early, by

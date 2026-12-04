@@ -6,12 +6,13 @@ Run the whole finance pack on the made-up chain.
 Prints the findings, and saves:
     results.json     every number, for the dashboard, the Excel model and the memo
     data.js          the same numbers in the form the dashboard page loads
-    result.png       four charts for the README
+    result.png       four charts for the README, and result_dark.png for a dark page
 It also copies the dashboard into ../docs/finance, the folder the website is served from.
 """
 
 import json
 import shutil
+import sys
 from pathlib import Path
 
 import matplotlib
@@ -23,6 +24,9 @@ import numpy as np
 import finance as f
 
 here = Path(__file__).parent
+sys.path.insert(0, str(here.parent / "_look"))
+import look
+
 YEAR = 2025
 data = f.load()
 m = data["monthly"]
@@ -121,77 +125,175 @@ for c in s24["candidates"]:
 
 # ---------------------------------------------------------------------------
 # Charts for the README
+# The look (colours, type, the light and dark versions) lives in ../_look/look.py and is shared by every project.
 # ---------------------------------------------------------------------------
-INK, SOFT, GRID = "#0b0b0b", "#52514e", "#e1e0d9"
-BLUE, ORANGE, GREY, GOOD, BAD = "#2a78d6", "#eb6834", "#c3c2b7", "#008300", "#d03b3b"
-plt.rcParams.update({"font.family": "Segoe UI", "font.size": 10, "axes.edgecolor": GRID, "axes.labelcolor": SOFT,
-                     "xtick.color": SOFT, "ytick.color": SOFT, "axes.titleweight": "bold", "axes.titlesize": 11,
-                     "axes.titlelocation": "left", "axes.spines.top": False, "axes.spines.right": False})
-fig, axes = plt.subplots(2, 2, figsize=(14, 10.5))
+def money(value, places=1):
+    """A signed amount in $ millions: +$1.6m, -$0.7m."""
+    return f"{'-' if value < 0 else '+'}${abs(value) / 1e6:.{places}f}m"
 
-ax = axes[0, 0]
-c = card.iloc[::-1]
-colours = [GREY if "filling" in fl else ORANGE if fl else BLUE for fl in c["flags"]]
-ax.barh(c["name"], c.margin * 100, color=colours, height=0.7)
-for name, margin, flag in zip(c["name"], c.margin, c["flags"]):
-    if flag:
-        ax.text(max(margin * 100, 0) + 1, name, flag, va="center", fontsize=8.5, color=SOFT)
-ax.axvline(0, color=GREY, lw=1)
-ax.set_xlim(-6, 62)
-ax.set_xlabel("Profit margin, 2025 (%)")
-ax.set_title("1. Site scorecard: who earns what, and what is wrong")
-ax.tick_params(axis="y", labelsize=8.5)
 
-ax = axes[0, 1]
-steps = [("Budget", var["budget_profit"])] + sorted(var["effects"].items(), key=lambda kv: kv[1]) + [("Actual", var["actual_profit"])]
-level, low = 0, None
-for i, (name, value) in enumerate(steps):
-    if name in ("Budget", "Actual"):
-        ax.bar(i, value / 1e6, color=BLUE, width=0.7)
-        level = value
-        label_y = value
+def thousands(value):
+    return f"{'-' if value < 0 else '+'}${abs(value) / 1e3:,.0f}k"
+
+
+def hang(ax, x, top, first, second, t, **second_style):
+    """Two lines hanging to the right of the top of a pole, each on a patch of background so no grid line runs through it."""
+    place = dict(xy=(x, top), textcoords="offset points", va="top")
+    patch = dict(color=t.surface, bbox=dict(fc=t.surface, ec="none", pad=3))
+    for ink, quiet in (patch, patch), (dict(color=t.ink), dict(color=t.quiet)):  # both patches first, then both lines on top
+        ax.annotate(first, xytext=(5, 1), fontsize=10.5, **place, **ink)
+        ax.annotate(second, xytext=(5, -13), fontsize=9.5, **place, **second_style, **quiet)
+
+
+# 1. The scorecard: what each site's flag says, and which bars it belongs to (neighbours with the same flag share one label).
+new_site = card["flags"].str.contains("filling").to_numpy()
+has_flag = (card["flags"] != "").to_numpy() & ~new_site
+notes = []
+for i, (number, flag) in enumerate(zip(card.site_id, card["flags"])):
+    if not flag:
+        continue
+    if notes and notes[-1]["flag"] == flag and notes[-1]["bars"][-1] == i - 1:
+        notes[-1]["bars"].append(i)
+        notes[-1]["sites"].append(number)
     else:
-        ax.bar(i, value / 1e6, bottom=level / 1e6, color=GOOD if value > 0 else BAD, width=0.7)
-        level += value
-        label_y = max(level, level - value)
-    ax.text(i, label_y / 1e6 + 0.03, f"{value / 1e6:.2f}" if name in ("Budget", "Actual") else f"{value / 1e3:+,.0f}k",
-            ha="center", fontsize=8, color=INK)
-ax.set_xticks(range(len(steps)), [n for n, _ in steps], rotation=40, ha="right", fontsize=8.5)
-floor = round(min(var["budget_profit"], var["actual_profit"]) / 1e6 - 0.9, 1)
-ax.set_ylim(floor, max(var["budget_profit"], var["actual_profit"]) / 1e6 + 0.3)
-ax.set_ylabel(f"Site profit, $ millions (axis starts at {floor})")
-ax.set_title("2. Why 2025 profit missed the budget")
+        notes.append(dict(flag=flag, bars=[i], sites=[number]))
 
-ax = axes[1, 0]
+# 2. The bridge: the four revenue pieces as they are, the cost lines added into one.
+cost_lines = [c.replace("_", " ").capitalize() for c in f.COSTS]
+short = {"Members: how many": "number of\nmembers", "Retail: how many cars": "number of\nretail cars",
+         "Members: price": "members'\nprice", "Retail: price per car": "retail\nprice"}
+pieces = [(short.get(name, name.replace(": ", "\n")), value) for name, value in var["effects"].items() if name not in cost_lines]
+pieces.append((f"{len(cost_lines)} cost\nlines", sum(var["effects"][name] for name in cost_lines)))
+pieces.sort(key=lambda piece: piece[1])
+miss = var["actual_profit"] - var["budget_profit"]
+
+# 3. Retention, and 4. the three locations.
 curve = members["retention"]
-ax.plot(list(curve), [v * 100 for v in curve.values()], color=BLUE, lw=2)
-for k in (1, 6, 12, 24):
-    ax.plot(k, curve[k] * 100, "o", color=BLUE, ms=6)
-    ax.annotate(f"{curve[k]:.0%}", (k, curve[k] * 100), textcoords="offset points", xytext=(6, 6), fontsize=9, color=INK)
-ax.set_ylim(0, 105)
-ax.set_xlabel("Months since joining")
-ax.set_ylabel("Still a member (%)")
-ax.grid(axis="y", color=GRID, lw=0.8)
-ax.set_title("3. Membership: how long new members stay")
+places = s24["candidates"]
+pick = max(places, key=lambda place: place["cases"]["Expected"]["npv"])
+letter = pick["candidate"].split(":")[0]
+safe = [place for place in places if place["cases"]["Low"]["npv"] > 0]
+only_safe = len(safe) == 1 and safe[0] is pick
+how_many = {2: "two", 3: "three", 4: "four"}.get(len(places), str(len(places)))
+required = s24["assumptions"]["discount_rate"]
 
-ax = axes[1, 1]
-names = [c["candidate"] for c in s24["candidates"]]
-for i, cnd in enumerate(s24["candidates"]):
-    lo, mid, hi = (cnd["cases"][k]["npv"] / 1e6 for k in ("Low", "Expected", "High"))
-    ax.plot([lo, hi], [i, i], color=GREY, lw=6, solid_capstyle="round")
-    ax.plot(mid, i, "o", color=BLUE if mid > 0 else BAD, ms=11)
-    ax.text(mid, i + 0.22, f"{"+" if mid >= 0 else "-"}${abs(mid):.1f}m, {cnd['cases']['Expected']['irr']:.0%} a year", ha="center", fontsize=9, color=INK)
-ax.axvline(0, color=INK, lw=1)
-ax.set_yticks(range(3), names)
-ax.set_ylim(-0.6, 2.6)
-ax.invert_yaxis()
-ax.set_xlabel("Value created over 10 years, $ millions (NPV). Dot: expected. Bar: low to high case.")
-ax.grid(axis="x", color=GRID, lw=0.8)
-ax.set_title("4. Site 28: three locations compared")
+for t in look.modes():
+    fig = plt.figure(figsize=(13, 12.4))
+    first = look.header(fig, "10  Car wash finance", f"${pick['cases']['Expected']['npv'] / 1e6:.1f}m",
+                        [f"of value created by building Site 28 at location {letter},",
+                         f"the only one of {how_many} that pays if volume is low" if only_safe else f"the best of the {how_many} locations compared"],
+                        [f"{len(card)} sites, {m.month.nunique()} months of books", f"${y['revenue'] / 1e6:.1f}m revenue in {YEAR}",
+                         f"{members['members']:,} members", f"{len(places)} locations tested for Site 28",
+                         "made-up data, problems planted"], t)
+    top = fig.add_gridspec(1, 2, width_ratios=[7, 5], left=0.06, right=0.975, top=first, bottom=0.47, wspace=0.2)
+    low = fig.add_gridspec(1, 2, width_ratios=[5, 7], left=0.06, right=0.975, top=0.322, bottom=0.08, wspace=0.2)
 
-fig.suptitle("A made-up 27-site car wash chain: the finance pack", x=0.01, ha="left", fontsize=14, fontweight="bold")
-fig.tight_layout(rect=(0, 0, 1, 0.97))
-fig.savefig(here / "result.png", dpi=130)
+    # Site scorecard: every site's margin, best first, with what is wrong written beside the bar.
+    ax = fig.add_subplot(top[0])
+    margin = card.margin.to_numpy() * 100
+    ax.bar(range(len(card)), margin, width=0.6, color=[t.pale if n else t.accent if fl else t.ink for n, fl in zip(new_site, has_flag)])
+    block, gap = 7.4, 1.6  # the height of a two-line note and the space between two of them, in points of margin
+    height = 0
+    for note in reversed(notes):  # from the right, each note a step higher than the one after it
+        tallest = max(margin[i] for i in note["bars"])
+        height = max(tallest + 2 + block, height + block + gap)
+        x = sum(note["bars"]) / len(note["bars"])
+        ax.plot([x, x], [max(tallest, 0) + 0.9, height], color=t.quiet, lw=0.8)
+        sites = " and ".join(f"{s:02d}" for s in note["sites"])
+        hang(ax, x, height, f"Site{'s' if len(note['sites']) > 1 else ''} {sites}", note["flag"].lower(), t)
+    ax.set_xticks(range(len(card)), [f"{s:02d}" for s in card.site_id])
+    ax.set_xlim(-0.8, len(card) + 5.6)  # room on the right for the notes
+    ax.set_ylim(min(0, margin.min() * 1.2), max(margin.max() * 1.1, height + 2))
+    ax.yaxis.set_major_formatter(lambda v, _: f"{v:.0f}%")
+    ax.set_xlabel("Site number, best margin first")
+    ax.set_ylabel(f"Site profit as a share of revenue, {YEAR}")
+    ax.tick_params(axis="x", labelsize=8.5)
+    look.figures(ax)
+    look.title(ax, "Fig 1  Site scorecard", f"The scorecard flags {has_flag.sum()} of the {len(card)} sites, and sets\n"
+               f"{new_site.sum()} new ones aside as still filling up", t,
+               key=[(t.accent, "flagged"), (t.pale, "new, still filling up"), (t.ink, "no flag")])
+
+    # Profit bridge: from the budget (zero) down to where the year ended.
+    ax = fig.add_subplot(top[1])
+    level, deepest = 0, 0
+    for i, (name, value) in enumerate(pieces):
+        ax.bar(i, value / 1e3, bottom=level / 1e3, width=0.6, color=t.ink if value < 0 else t.pale)
+        ax.plot([i - 0.7, i - 0.3], [level / 1e3, level / 1e3], color=t.quiet, lw=0.8)
+        end = level + value
+        ax.annotate(thousands(value), (i, end / 1e3), textcoords="offset points", xytext=(0, -5 if value < 0 else 4), ha="center",
+                    va="top" if value < 0 else "bottom", fontsize=10, fontfamily=look.FIGURES, color=t.ink, bbox=dict(fc=t.surface, ec="none", pad=1.5))
+        level = end
+        deepest = min(deepest, level)
+    last = len(pieces)
+    ax.plot([last - 0.7, last - 0.3], [level / 1e3, level / 1e3], color=t.quiet, lw=0.8)
+    ax.bar(last, miss / 1e3, width=0.6, color=t.accent)
+    ax.annotate(money(miss, 2), (last, miss / 1e3), textcoords="offset points", xytext=(0, -5), ha="center", va="top", fontsize=10,
+                fontfamily=look.FIGURES, color=t.ink, bbox=dict(fc=t.surface, ec="none", pad=1.5))
+    ax.axhline(0, color=t.quiet, lw=0.8)
+    ax.text(0.008, 0.035, f"budget ${var['budget_profit'] / 1e6:.2f}m\nactual ${var['actual_profit'] / 1e6:.2f}m", transform=ax.transAxes,
+            fontsize=9.5, fontfamily=look.FIGURES, color=t.quiet, va="bottom", linespacing=1.5, bbox=dict(fc=t.surface, ec="none", pad=3.5))
+    ax.set_xticks(range(last + 1), [name for name, _ in pieces] + ["the\nmiss"])
+    ax.set_xlim(-0.7, last + 0.6)
+    ax.set_ylim(deepest / 1e3 * 1.16, -deepest / 1e3 * 0.04)
+    ax.yaxis.set_major_formatter(lambda v, _: "$0" if abs(v) < 1e-9 else f"{'-' if v < 0 else ''}${abs(v):,.0f}k")
+    ax.set_ylabel(f"Site profit against budget, {YEAR}")
+    look.figures(ax)
+    for label in ax.get_xticklabels():
+        label.set_fontfamily(look.WORDS)
+    look.title(ax, "Fig 2  From budget to actual", f"Profit missed the budget by ${-miss / 1e6:.2f}m. Fewer\n"
+               f"members than planned cost ${-var['effects']['Members: how many'] / 1e3:,.0f}k of it", t,
+               key=[(t.ink, "cut profit"), (t.pale, "added to it"), (t.accent, "the miss")])
+
+    # Retention: of the people who join in a month, the share still paying each month after.
+    ax = fig.add_subplot(low[0])
+    ax.plot(list(curve), [100 * v for v in curve.values()], color=t.ink, lw=1.8)
+    final = max(curve)
+    for k in (1, 6, final):
+        ax.plot(k, 100 * curve[k], "o", color=t.ink, ms=5.5, markeredgecolor=t.surface, markeredgewidth=1)
+        ax.annotate(f"{curve[k]:.0%}", (k, 100 * curve[k]), textcoords="offset points", xytext=(0, 8) if k == final else (7, 5),
+                    ha="center" if k == final else "left", fontsize=10, fontfamily=look.FIGURES, color=t.ink)
+    ax.plot(12, 100 * curve[12], "o", color=t.accent, ms=9, markeredgecolor=t.surface, markeredgewidth=1.5, zorder=4)
+    ax.plot([12, 12], [100 * curve[12] + 4, 100 * curve[12] + 19], color=t.quiet, lw=0.8)
+    hang(ax, 12, 100 * curve[12] + 19, "one year in", f"{curve[12]:.0%} still paying", t, fontfamily=look.FIGURES)
+    ax.set_xticks(range(0, final + 1, 6))
+    ax.set_xlim(-0.8, final + 1.6)
+    ax.set_ylim(0, 105)
+    ax.yaxis.set_major_formatter(lambda v, _: f"{v:.0f}%")
+    ax.set_xlabel("Months since joining")
+    ax.set_ylabel("New members still paying")
+    look.figures(ax)
+    look.title(ax, "Fig 3  How long new members stay", f"{curve[12]:.0%} of new members are still paying\n"
+               f"a year later, and {curve[final]:.0%} after {final / 12:g} years", t)
+
+    # Site 28: what each location is worth, from the low case to the high case.
+    ax = fig.add_subplot(low[1])
+    widest = max(place["cases"]["High"]["npv"] for place in places) / 1e6
+    lowest = min(place["cases"]["Low"]["npv"] for place in places) / 1e6
+    for i, place in enumerate(places):
+        row = len(places) - 1 - i
+        lo, mid, hi = (place["cases"][case]["npv"] / 1e6 for case in ("Low", "Expected", "High"))
+        ax.plot([lo, hi], [row, row], color=t.pale, lw=5)
+        ax.scatter(mid, row, s=120, color=t.accent if place is pick else t.ink, edgecolor=t.surface, linewidth=1.5, zorder=3)
+        ax.text(lowest - 0.3, row + 0.2, place["candidate"], va="bottom", fontsize=10, color=t.ink)
+        ax.text(lo, row - 0.24, f"low {money(lo * 1e6)}", va="center", fontsize=9, fontfamily=look.FIGURES, color=t.quiet)
+        ax.text(hi + 0.07, row, money(mid * 1e6), va="center", fontsize=10.5, fontfamily=look.FIGURES, color=t.ink)
+        ax.text(hi + 0.07, row - 0.24, f"{place['cases']['Expected']['irr']:.0%} a year", va="center", fontsize=9, fontfamily=look.FIGURES, color=t.quiet)
+    ax.axvline(0, color=t.quiet, lw=0.8)
+    ax.text(0.04, len(places) - 0.42, f"right of this line it earns more than the {required:.0%} a year required", va="center", fontsize=9.5, color=t.quiet)
+    ax.set_yticks([])
+    ax.set_ylim(-0.55, len(places) - 0.25)
+    ax.set_xlim(lowest - 0.3, widest + 0.75)
+    ax.grid(False)  # the labels sit where grid lines would run, and every value is written out
+    ax.xaxis.set_major_formatter(lambda v, _: "$0" if abs(v) < 1e-9 else f"{'-' if v < 0 else ''}${abs(v):.1f}m")
+    ax.set_xlabel(f"Value created over {s24['assumptions']['years']} years (NPV)")
+    look.figures(ax)
+    look.title(ax, f"Fig 4  Site 28, {how_many} locations", f"Location {letter} creates ${pick['cases']['Expected']['npv'] / 1e6:.1f}m and is the only one\n"
+               "that still pays if volume comes in low" if only_safe else f"Location {letter} creates the most value,\n"
+               f"${pick['cases']['Expected']['npv'] / 1e6:.1f}m over {s24['assumptions']['years']} years", t,
+               key=[(t.accent, f"location {letter}, expected"), (t.ink, "the others, expected"), (t.pale, "low case to high case")])
+
+    look.footer(fig, "Source: results.json, written by this script. Data invented by make_data.py, which also plants the problems the scorecard finds.", t)
+    look.save(fig, here / "result", t)
 
 # The copy the website serves at .../finance/
 site = here.parent / "docs" / "finance"

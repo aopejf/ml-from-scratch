@@ -8,6 +8,11 @@ those hand-built parts, one in SQL that hunts for lost revenue, and the local bu
 a chain's till events safe when a region fails. Every result below is measured, and
 every project says what it cannot do.
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="cover_dark.png">
+  <img src="cover.png" alt="Every project's headline result: 17 numbers, from 97.4% of unseen patients called right to 0 of 25,977 till events lost">
+</picture>
+
 ## Start with these seven
 
 ### 1. A GPT that writes stories, built end to end ([`5_story_gpt`](5_story_gpt))
@@ -20,7 +25,7 @@ night on a laptop processor, with no graphics card.
 > **Once upon a time, there was a little dinosaur who** lived in a small town. The dinosaur liked to go
 > on adventures and play in the park. [...] They all played together and had fun.
 
-- Loss fell from 8.52 to 1.95 on stories it never saw.
+- Loss fell from 8.49 to 1.95 on stories it never saw.
 - Scored against real stories on 200 unseen openings: [`evaluation.md`](5_story_gpt/evaluation.md).
 - The model is also written in plain JavaScript, so the demo runs in your browser with no server, and shows the odds it gave each possible next word.
 
@@ -45,7 +50,10 @@ readable as the digit asked for, and a check confirms none were copied from the 
 
 ### 4. Finance pack for a 27-site car wash chain ([`10_car_wash_finance`](10_car_wash_finance))
 
-![Scorecard, profit bridge, retention curve and the site 28 comparison](10_car_wash_finance/result.png)
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="10_car_wash_finance/result_dark.png">
+  <img src="10_car_wash_finance/result.png" alt="Scorecard, profit bridge, retention curve and the site 28 comparison">
+</picture>
 
 The work of a financial analyst on a made-up multi-site business: a profit scorecard for every site, the budget miss
 explained to the dollar, what a member is worth, a tested forecast, and a build-or-not decision on the next site.
@@ -57,7 +65,10 @@ explained to the dollar, what a member is worth, a tested forecast, and a build-
 
 ### 5. What is a company worth? ([`11_company_valuation`](11_company_valuation))
 
-![Sales, free cash flow, the value build-up and the sensitivity table](11_company_valuation/result.png)
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="11_company_valuation/result_dark.png">
+  <img src="11_company_valuation/result.png" alt="Sales, free cash flow, the value build-up and the sensitivity table">
+</picture>
 
 A discounted cash flow valuation of a real listed company, built from the accounts it files with the regulator.
 It values the business, shows how far the answer moves when the assumptions move, and then works backwards from the
@@ -70,7 +81,10 @@ share price to what buyers must be assuming. A method, not advice.
 
 ### 6. Who will miss their next payment? ([`12_loan_default`](12_loan_default))
 
-![Model comparison, calibration, the profit curve and the recession detector](12_loan_default/result.png)
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="12_loan_default/result_dark.png">
+  <img src="12_loan_default/result.png" alt="Model comparison, calibration, the profit curve and the recession detector">
+</picture>
 
 I trained a model on 30,000 real credit card customers to predict who will miss their next payment. It learns on
 the autograd engine from project 2 and the Adam optimizer from project 1, with no machine-learning library. A
@@ -86,7 +100,10 @@ second model spots recessions without being told what one is, and tells the firs
 
 ### 7. What is an option worth? ([`13_options_pricer`](13_options_pricer))
 
-![The option's value, three pricing methods, three-month outcomes and the volatility smile](13_options_pricer/result.png)
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="13_options_pricer/result_dark.png">
+  <img src="13_options_pricer/result.png" alt="The option's value, three pricing methods, three-month outcomes and the volatility smile">
+</picture>
 
 I priced options three ways and tested the famous formula against what people really pay. The autograd engine
 from project 2 works out the Greeks, so I never typed in a Greek formula. The diffusion model from project 4,
@@ -109,9 +126,9 @@ which used to draw digits, makes up futures for the stock market to price option
 | 2 | [`2_autograd`](2_autograd) | Automatic differentiation (backpropagation) | Works out the adjustments automatically for any model | Gradients correct to 1e-10; a small network scores 97% where one neuron scores 89% |
 | 3 | [`3_mini_gpt`](3_mini_gpt) | Decoder-only transformer | Learns to write fake Shakespeare, one character at a time | Loss 4.27 to 1.65 on unseen text |
 | 4 | [`4_diffusion`](4_diffusion) | Denoising diffusion model (DDPM), class-conditional | Generates handwritten digits out of random static, and you choose the digit | 100 of 100 requested digits readable, none copied |
-| 5 | [`5_story_gpt`](5_story_gpt) | GPT with a byte-pair-encoding tokenizer | Writes children's stories; includes a page you can type into | Loss 8.52 to 1.95 on unseen stories after one night on a laptop |
+| 5 | [`5_story_gpt`](5_story_gpt) | GPT with a byte-pair-encoding tokenizer | Writes children's stories; includes a page you can type into | Loss 8.49 to 1.95 on unseen stories after one night on a laptop |
 | 6 | [`6_membership_churn`](6_membership_churn) | Churn prediction | Picks which customers to contact before they leave | 75% of its picks really left, against 26% at random (real data) |
-| 7 | [`7_wave_equation`](7_wave_equation) | Damped wave equation, finite differences | Simulates a vibrating drum skin and animates it in 3D | Energy conserved to 1e-15; rings within 0.5% of the textbook frequencies |
+| 7 | [`7_wave_equation`](7_wave_equation) | Damped wave equation, finite differences | Simulates a vibrating drum skin and animates it in 3D | Energy conserved to 1e-15; rings within 0.51% of the textbook frequencies |
 | 8 | [`8_portfolio_dashboard`](8_portfolio_dashboard) | Portfolio risk analytics | An interactive dashboard of returns, volatility, drawdowns and correlations for any stocks | An equal mix of six holdings had 15.5% volatility against a 23.9% average |
 | 9 | [`9_neural_net_numpy`](9_neural_net_numpy) | Multilayer perceptron, loss landscape (PCA) | A neural net in pure NumPy, with a map of the path training took | 100% on new points; hand-written gradients correct to 1e-10 |
 | 10 | [`10_car_wash_finance`](10_car_wash_finance) | Unit economics, variance analysis, NPV and IRR | A finance pack for a made-up 27-site chain: scorecard, budget bridge, forecast, investment decision | Finds every planted problem; Excel, Python and JavaScript agree |
@@ -160,16 +177,19 @@ python -m pip install torch --index-url https://download.pytorch.org/whl/cpu
 PyTorch is only needed for projects 3, 4 and 5, and for the market scenarios in project 13. Each project's README says how to run it.
 Everything here was trained on a laptop processor, with no graphics card.
 
+The charts share one style, [`_look/look.py`](_look/look.py). Each chart script saves a light and a dark picture, and GitHub shows the one
+that matches your theme. `python _look/cover.py` redraws the index at the top of this page.
+
 ## Tests
 
 ```powershell
 python -m pytest
 ```
 
-248 automatic checks in [`tests`](tests). GitHub runs 208 of them on every change (the badge at the top), plus five that compare JavaScript code with its Python original.
-The other 40 need FastAPI, Docker, Terraform or the downloaded SBA files, so they run on a computer that has those. They test claims the projects
+256 automatic checks in [`tests`](tests). GitHub runs 208 of them on every change (the badge at the top), plus five that compare JavaScript code with its Python original.
+The other 48 need FastAPI, Docker, Terraform, matplotlib or the downloaded SBA files, so they run on a computer that has those. They test claims the projects
 depend on: that backpropagation gives the right gradients, that the GPT cannot see words ahead of the one it is
 predicting, that the tokenizer gives back exactly the text that went in, that the portfolio numbers are right
 on prices with known answers, that the finance pack's budget bridge adds up to the cent, that the valuation gives the textbook answer for a company
 with a known value, that the loan model's reasons add up to its score, that the option Greeks from the engine match the textbook, that the SQL checks find every planted leak and accuse nobody when nothing is planted, that the loan payment and the largest
-loan that passes match cases worked out by hand, and that a site's events are applied once each when they are sent again.
+loan that passes match cases worked out by hand, that a site's events are applied once each when they are sent again, and that the chart colours can be told apart by colour-blind readers.

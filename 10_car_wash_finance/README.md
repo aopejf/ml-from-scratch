@@ -9,7 +9,10 @@ missed the budget, what a member is worth, what next year looks like, and where 
 **[Open the interactive dashboard](https://aopejf.github.io/ml-from-scratch/finance/)** &nbsp;|&nbsp;
 **[Read the one-page memo](MEMO.md)** &nbsp;|&nbsp; **[Download the Excel model](car_wash_finance_model.xlsx)**
 
-![Scorecard, profit bridge, retention curve and the site 28 comparison](result.png)
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="result_dark.png">
+  <img src="result.png" alt="Scorecard, profit bridge, retention curve and the site 28 comparison">
+</picture>
 
 ## What it found
 

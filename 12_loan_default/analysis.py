@@ -6,12 +6,13 @@ Score the loan model, run the recession stress test, print the findings, and sav
 Needs weights.json (from train.py) and data/ (from fetch_data.py). Writes:
     results.json   every number, for the README, the web page and the tests
     data.js        what the web page loads
-    result.png     the four charts in the README
+    result.png     the four charts in the README (and result_dark.png for a dark page)
     and copies the web page to docs/loans/ so GitHub Pages serves it
 """
 
 import json
 import shutil
+import sys
 from pathlib import Path
 
 import matplotlib
@@ -27,6 +28,8 @@ import loan
 import recession
 
 here = Path(__file__).parent
+sys.path.insert(0, str(here.parent / "_look"))
+import look
 
 # ---------------------------------------------------------------------------
 # 1. The model, on customers it has never seen
@@ -179,81 +182,127 @@ for e in examples:
 # ---------------------------------------------------------------------------
 # Charts for the README
 # ---------------------------------------------------------------------------
-INK, QUIET, RULE = "#111111", "#5c5c5c", "#e4e4e4"
-BLUE, RED, GREEN, GREY = "#0b35d6", "#c00000", "#0b7a53", "#8c8c8c"
-plt.rcParams.update({"font.family": ["Segoe UI", "DejaVu Sans"], "font.size": 10, "text.color": INK,
-                     "axes.edgecolor": INK, "axes.linewidth": 0.8, "axes.labelcolor": QUIET, "axes.labelsize": 9.5,
-                     "xtick.color": QUIET, "ytick.color": QUIET, "xtick.labelsize": 9, "ytick.labelsize": 9,
-                     "axes.spines.top": False, "axes.spines.right": False, "axes.spines.left": False,
-                     "ytick.left": False, "axes.grid": True, "axes.grid.axis": "y", "grid.color": RULE, "grid.linewidth": 0.8,
-                     "axes.axisbelow": True, "legend.frameon": False, "legend.fontsize": 9, "legend.labelcolor": QUIET,
-                     "lines.solid_capstyle": "round"})
-
-
-def heading(ax, words):
-    """A chart title set like a line of the write-up: serif, plain weight, flush left."""
-    ax.set_title(words, loc="left", pad=12, fontfamily=["Georgia", "DejaVu Serif"], fontsize=12.5, fontweight="normal", color=INK)
-
-
-fig, axes = plt.subplots(2, 2, figsize=(13, 9.2))
-
-ax = axes[0, 0]
+# The look (colours, type, the light and dark versions) lives in ../_look/look.py and is shared by every project.
+auc = models["This project: network on the hand-built engine"]
 names = ["My network, on my own engine", "A single neuron, on my own engine", "scikit-learn logistic regression", "scikit-learn gradient boosting",
-         "Boosting, also told sex, age,\nmarital status and education"]
+         "Gradient boosting, also told sex, age, marital status and education"]
 scores = list(models.values())
-rows = list(range(len(scores)))[::-1]
-ax.hlines(rows, 0.74, scores, color=RULE, lw=1)
-ax.scatter(scores[:2], rows[:2], color=INK, s=52, zorder=3)
-ax.scatter(scores[2:], rows[2:], facecolor="white", edgecolor=INK, s=52, linewidth=1.3, zorder=3)
-for y, v in zip(rows, scores):
-    ax.text(v + 0.0015, y, f"{v:.3f}", va="center", fontsize=9.5, color=INK)
-ax.set_yticks(rows, names)
-ax.tick_params(axis="y", labelsize=9.5, labelcolor=INK)
-ax.set_xlim(0.74, 0.782)
-ax.set_ylim(-0.6, len(scores) - 0.4)
-ax.grid(False)
-ax.set_xlabel("How often it ranks a defaulter above a good customer (AUC)")
-heading(ax, "Mine against the standard tools, on customers neither had seen")
-
-ax = axes[0, 1]
-ax.plot([0, 0.75], [0, 0.75], color=GREY, lw=1.6, ls="--")
-ax.plot(calibration.predicted, calibration.actual, "o-", color=INK, ms=5.5, lw=2)
-ax.text(0.56, 0.52, "on this line a predicted\n30% really is 30%", fontsize=9, color=QUIET, va="top")
-ax.xaxis.set_major_formatter(lambda v, _: f"{v:.0%}")
-ax.yaxis.set_major_formatter(lambda v, _: f"{v:.0%}")
-ax.set_xlabel("Risk the model predicted, customers in ten equal groups")
-ax.set_ylabel("Share who defaulted")
-heading(ax, "Its percentages mean what they say")
-
-ax = axes[1, 0]
-ax.axhline(0, color=INK, lw=0.8)
-ax.plot([r["cutoff"] for r in normal_curve], [r["profit"] / 1e6 for r in normal_curve], color=INK, lw=2, label="Calm, which is what happened")
-ax.plot([r["cutoff"] for r in recession_curve], [r["profit"] / 1e6 for r in recession_curve], color=RED, lw=2, label="Recession, as a stress test")
-low, top = ax.get_ylim()
-ax.vlines(line, low, top, color=INK, lw=0.8, ls=":")
-ax.vlines(fallback_cutoff, low, top, color=RED, lw=0.8, ls=":")
-ax.text(line + 0.012, top, f"calm rule: below {line:.1%}", fontsize=9, color=INK, va="top")
-ax.text(fallback_cutoff - 0.012, top, f"recession rule:\nbelow {fallback_cutoff:.1%}", fontsize=9, color=RED, va="top", ha="right")
-ax.set_ylim(low, top)
-ax.xaxis.set_major_formatter(lambda v, _: f"{v:.0%}")
-ax.yaxis.set_major_formatter(lambda v, _: f"({-v:,.0f})" if v < 0 else f"{v:,.0f}")
-ax.set_xlabel("Lend to everyone whose risk is below")
-ax.set_ylabel("Profit, NT$ millions, losses in (brackets)")
-ax.legend(loc="upper right", bbox_to_anchor=(1, 0.93))
-heading(ax, "Where to draw the line, and where it moves")
-
-ax = axes[1, 1]
+behind = models["scikit-learn gradient boosting"] - auc
+furthest = (calibration.predicted - calibration.actual).abs().max()
+riskiest = calibration.iloc[-1]
 dates = pd.to_datetime(months.index)
-for spell in official_spells:
-    ax.axvspan(pd.Timestamp(spell["start"]), pd.Timestamp(spell["end"]) + pd.offsets.MonthEnd(1), color="#d9d9d9", lw=0)
-ax.plot(dates, months.hindsight, color=INK, lw=1.2)
-ax.yaxis.set_major_formatter(lambda v, _: f"{v:.0%}")
-ax.set_ylabel("Chance the economy is shrinking")
-ax.set_xlabel("Line: my model, which was never shown a recession. Grey: the official ones.")
-heading(ax, "It found the recessions by itself")
+# The same rule recession.score uses: a run of "shrinking" months with no official recession within six months of it.
+near = official.rolling(13, center=True, min_periods=1).max().astype(bool)
+alarms = [spell for spell in spells if not near[spell["start"]:spell["end"]].any()]
+found, known, wrong = marks["hindsight"]["recessions_caught"], marks["hindsight"]["official_recessions"], marks["hindsight"]["false_alarms"]
 
-fig.tight_layout(h_pad=2.5, w_pad=3)
-fig.savefig(here / "result.png", dpi=130, facecolor="white")
+for t in look.modes():
+    fig = plt.figure(figsize=(13, 12.4))
+    first = look.header(fig, "12  Who will miss their next payment?", f"{100 * auc:.0f} in 100",
+                        ["times the model scores a defaulter as riskier", f"than a payer, on {len(test):,} customers it never saw"],
+                        [f"{len(loans):,} credit card customers", "Taiwan, 2005", f"{y.mean():.0%} missed the next payment",
+                         f"{len(months):,} months of the US economy", "real public data (UCI, FRED)"], t)
+    top = fig.add_gridspec(1, 2, width_ratios=[7, 5], left=0.06, right=0.975, top=first, bottom=0.47, wspace=0.2)
+    low = fig.add_gridspec(1, 2, width_ratios=[5, 7], left=0.06, right=0.975, top=0.322, bottom=0.08, wspace=0.2)
+
+    # Mine against the standard tools: one dot per model, its name above its line.
+    ax = fig.add_subplot(top[0])
+    rows = list(range(len(scores)))[::-1]
+    colours = [t.accent, t.ink] + [t.mid] * (len(scores) - 2)
+    ax.hlines(rows, 0.74, 0.782, color=t.rule, lw=0.8)
+    for row, name, score, colour in zip(rows, names, scores, colours):
+        ax.scatter(score, row, s=120 if colour == t.accent else 60, color=colour, edgecolor=t.surface, linewidth=1.5, zorder=3)
+        ax.text(0.74, row + 0.2, name, va="bottom", fontsize=10, color=t.ink)
+        ax.text(score + 0.0012, row, f"{score:.3f}", va="center", fontsize=10.5, fontfamily=look.FIGURES, color=t.ink,
+                bbox=dict(fc=t.surface, ec="none", pad=1.5))
+    ax.set_xlim(0.74, 0.782)
+    ax.set_ylim(-0.5, len(scores) - 0.3)
+    ax.set_yticks([])
+    ax.grid(False)
+    ax.set_xlabel("How often it ranks a defaulter above a good customer (AUC)")
+    look.figures(ax)
+    look.title(ax, "Fig 1  Mine against the standard tools",
+               f"My network of {results['model']['numbers']} numbers lands within\n{behind:.3f} of scikit-learn's gradient boosting", t,
+               key=[(t.accent, "my network"), (t.ink, "my single neuron"), (t.mid, "scikit-learn")])
+
+    # Calibration: what the model predicted against what happened, in ten equal groups.
+    ax = fig.add_subplot(top[1])
+    ax.plot([0, 0.75], [0, 0.75], color=t.mid, lw=1.5)
+    ax.plot(calibration.predicted, calibration.actual, color=t.accent, lw=2, marker="o", ms=5.5, markeredgecolor=t.surface, markeredgewidth=1)
+    # The label hangs below its dot, in the empty corner, so it stays clear of both lines.
+    ax.plot([riskiest.predicted, riskiest.predicted], [riskiest.actual, 0.36], color=t.quiet, lw=0.8, zorder=1)
+    ax.annotate("the riskiest tenth", (riskiest.predicted, 0.36), textcoords="offset points", xytext=(-7, 0), va="center", ha="right",
+                fontsize=10.5, color=t.ink)
+    ax.annotate(f"predicted {riskiest.predicted:.0%}\n{riskiest.actual:.0%} defaulted", (riskiest.predicted, 0.36), textcoords="offset points",
+                xytext=(-7, -10), va="top", ha="right", fontsize=9.5, fontfamily=look.FIGURES, color=t.quiet, linespacing=1.4)
+    ax.set_xlim(0, 0.78)
+    ax.set_ylim(0, 0.78)
+    ax.set_xticks([0, 0.2, 0.4, 0.6])
+    ax.set_yticks([0, 0.2, 0.4, 0.6])  # wide enough apart for the label to sit between two grid lines
+    ax.xaxis.set_major_formatter(lambda v, _: f"{v:.0%}")
+    ax.yaxis.set_major_formatter(lambda v, _: f"{v:.0%}")
+    ax.set_xlabel("Risk the model predicted, customers in ten equal groups")
+    ax.set_ylabel("Share who defaulted")
+    look.figures(ax)
+    look.title(ax, "Fig 2  Do its percentages hold up?",
+               f"Its percentages mean what they say: never\nmore than {100 * furthest:.0f} points from what happened", t,
+               key=[(t.accent, "the model's ten groups"), (t.mid, "predicted equals actual")])
+
+    # The profit curve: where to draw the line in calm times, and where it moves in a recession.
+    ax = fig.add_subplot(low[0])
+    ax.axhline(0, color=t.quiet, lw=0.8)
+    ax.plot([r["cutoff"] for r in normal_curve], [r["profit"] / 1e6 for r in normal_curve], color=t.ink, lw=2)
+    ax.plot([r["cutoff"] for r in recession_curve], [r["profit"] / 1e6 for r in recession_curve], color=t.accent, lw=2)
+    # Each rule is marked on its curve and named at the end of a leader, where the label sits between two grid lines.
+    for cutoff, made, end, name, verb, colour in [(line, policy["with_model"] / 1e6, 23, "calm rule", "made", t.ink),
+                                                  (fallback_cutoff, stress_test["recession_with_fallback"] / 1e6, -23, "recession rule", "expected", t.accent)]:
+        ax.plot([cutoff, cutoff], [made, end], color=t.quiet, lw=0.8)
+        ax.scatter(cutoff, made, s=60, color=colour, edgecolor=t.surface, linewidth=1.5, zorder=4)
+        ax.annotate(name, (cutoff, end), textcoords="offset points", xytext=(7, 0), va="center", fontsize=10.5, color=t.ink)
+        ax.annotate(f"below {cutoff:.1%}, {verb} {m(made * 1e6)}", (cutoff, end), textcoords="offset points", xytext=(7, -10), va="top",
+                    fontsize=9.5, fontfamily=look.FIGURES, color=t.quiet)
+    ax.set_xlim(-0.02, 1.02)
+    ax.set_ylim(-43, 28)
+    ax.set_yticks(range(-40, 21, 10))
+    ax.xaxis.set_major_formatter(lambda v, _: f"{v:.0%}")
+    ax.yaxis.set_major_formatter(lambda v, _: f"{v:.0f}")
+    ax.set_xlabel("Lend to everyone whose risk is below")
+    ax.set_ylabel("Profit in NT$ millions, losses below zero")
+    look.figures(ax)
+    look.title(ax, "Fig 3  Where to draw the line", f"Lend below {line:.1%} risk in calm times,\nand below {fallback_cutoff:.1%} once a recession starts", t,
+               key=[(t.ink, "calm, which is what happened"), (t.accent, "recession, as a stress test")])
+
+    # The recession detector against the official dates, which it never saw.
+    ax = fig.add_subplot(low[1])
+    floor, roof = -0.03, 1.3  # room above 100% for the label
+    for spell in official_spells:
+        ax.axvspan(pd.Timestamp(spell["start"]), pd.Timestamp(spell["end"]) + pd.offsets.MonthEnd(1), ymax=(1 - floor) / (roof - floor),
+                   color=t.pale, lw=0)  # the grey stops at 100%
+    ax.plot(dates, months.hindsight, color=t.ink, lw=1.1)
+    if len(alarms) == wrong:
+        for spell in alarms:
+            peak = months.hindsight[spell["start"]:spell["end"]]
+            when = pd.Timestamp(peak.idxmax())
+            ax.plot([when, when], [peak.max(), 1.17], color=t.quiet, lw=0.8)
+            ax.scatter(when, peak.max(), s=60, color=t.accent, edgecolor=t.surface, linewidth=1.5, zorder=4)
+            ax.annotate("false alarm", (when, 1.17), textcoords="offset points", xytext=(7, 0), va="center", fontsize=10.5, color=t.ink)
+            ax.annotate(f"{when:%B %Y}", (when, 1.17), textcoords="offset points", xytext=(7, -10), va="top", fontsize=9.5,
+                        fontfamily=look.FIGURES, color=t.quiet)
+    ax.set_xlim(dates[0] - pd.offsets.YearBegin(1), dates[-1] + pd.offsets.YearBegin(1))
+    ax.set_ylim(floor, roof)
+    ax.set_yticks([0, 0.25, 0.5, 0.75, 1])
+    ax.xaxis.set_major_locator(matplotlib.dates.YearLocator(10))
+    ax.xaxis.set_major_formatter(matplotlib.dates.DateFormatter("%Y"))
+    ax.yaxis.set_major_formatter(lambda v, _: f"{v:.0%}")
+    ax.set_ylabel("Chance the economy is shrinking")
+    look.figures(ax)
+    look.title(ax, "Fig 4  The recession detector",
+               f"Never told what a recession is, it found {found} of\nthe {known} since {months.index[0][:4]}, with {wrong} false alarm{'' if wrong == 1 else 's'}", t,
+               key=[(t.ink, "the model's reading"), (t.pale, "official recessions"), (t.accent, "false alarm")])
+
+    look.footer(fig, "Source: results.json, written by this script. Customers: UCI, Default of Credit Card Clients. Economy and card losses: FRED. "
+                "Profit and loss rates are assumptions.", t)
+    look.save(fig, here / "result", t)
 
 site = here.parent / "docs" / "loans"
 site.mkdir(parents=True, exist_ok=True)

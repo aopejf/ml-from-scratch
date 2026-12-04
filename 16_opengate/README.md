@@ -16,7 +16,10 @@ for the Azure side.
 **[The web service](api.py)** &nbsp;|&nbsp; **[The drill on real parts](drill.py)** &nbsp;|&nbsp;
 **[The Terraform](infra)**
 
-![Events waiting at the sites through a region failure, and events lost with and without the sites keeping what was acknowledged](result.png)
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="result_dark.png">
+  <img src="result.png" alt="Events waiting at the sites through a region failure, and events lost with and without the sites keeping what was acknowledged">
+</picture>
 
 ## The problem
 

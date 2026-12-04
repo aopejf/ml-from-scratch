@@ -13,7 +13,10 @@ the credit memo with a decision and an expected loss in dollars.
 **[Read the credit memo](MEMO.md)** &nbsp;|&nbsp; **[Read the SQL](views.sql)** &nbsp;|&nbsp;
 **[See the answers](queries_output.md)** &nbsp;|&nbsp; **[Download the Excel model](sba_underwriting.xlsx)**
 
-![Charge-off rates by year of approval, when charge-offs happen, expected loss on $1,000,000 in three cases, and coverage for the loan asked for and the loan offered](result.png)
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="result_dark.png">
+  <img src="result.png" alt="Charge-off rates by year of approval, when charge-offs happen, expected loss on $1,000,000 in three cases, and coverage for the loan asked for and the loan offered">
+</picture>
 
 ## What it found
 

@@ -148,39 +148,82 @@ A, B = np.meshgrid(grid_1, grid_2)
 path_on_surface = np.array([loss_of(path[-1] + a * direction_1 + b * direction_2, train_x, train_y) for a, b in zip(path_1[::50], path_2[::50])])
 
 # ---------------------------------------------------------------------------
-# Pictures.
+# Pictures: result.png for a light page, result_dark.png for a dark one.
+# The look (colours, type) lives in ../_look/look.py and is shared by every project.
 # ---------------------------------------------------------------------------
-fig = plt.figure(figsize=(19, 11))
+import sys
 
-ax = fig.add_subplot(2, 3, 1)
+sys.path.insert(0, str(here.parent / "_look"))
+import look
+from matplotlib.colors import LinearSegmentedColormap, LogNorm
+
 span = np.linspace(-1.3, 1.3, 300)
 GX, GY = np.meshgrid(span, span)
-ax.contourf(GX, GY, forward(weights, np.c_[GX.ravel(), GY.ravel()])[0].reshape(GX.shape), levels=20, cmap="RdBu", alpha=0.75)
-ax.scatter(*test_x.T, c=test_y, cmap="RdBu", edgecolors="white", s=22)
-ax.set_title(f"What it learned ({accuracy(weights, test_x, test_y):.0%} right on these new points)")
-ax.set_xticks([])
-ax.set_yticks([])
-
-ax = fig.add_subplot(2, 3, 4)
-ax.semilogy(losses, color="#2a6fdb")
-ax.set_xlabel("gradient descent step")
-ax.set_ylabel("loss")
-ax.set_title("Loss during training")
-ax.grid(alpha=0.25)
-
-ax = fig.add_subplot(2, 3, (2, 5))
+guess = forward(weights, np.c_[GX.ravel(), GY.ravel()])[0].reshape(GX.shape)  # what the network says at every spot
+right = accuracy(weights, test_x, test_y)
+backprop_gap = np.abs(analytic - numeric).max()
 levels = np.geomspace(landscape.min(), landscape.max(), 30)
-ax.contourf(A, B, landscape, levels=levels, cmap="viridis", norm=matplotlib.colors.LogNorm())
-ax.contour(A, B, landscape, levels=levels, colors="white", linewidths=0.3, alpha=0.5)
-ax.plot(path_1, path_2, color="#ff5a36", lw=2)
-ax.scatter(path_1[0], path_2[0], color="white", edgecolors="black", s=90, zorder=3, label="start")
-ax.scatter(path_1[-1], path_2[-1], color="#ff5a36", edgecolors="black", marker="*", s=260, zorder=3, label="end")
-ax.set_title("The loss landscape from above, with the path gradient descent took\n(dark = low loss)")
-ax.set_xlabel("direction training moved along most")
-ax.set_ylabel("second most")
-ax.legend()
 
-ax3d = fig.add_subplot(2, 3, (3, 6), projection="3d")
+for t in look.modes():
+    fig = plt.figure(figsize=(13, 8.2))
+    first = look.header(fig, "09  Neural network in pure NumPy", f"{right:.0%}",
+                        [f"of {len(test_x)} new points put in the right spiral by a", "network written by hand, with no machine learning library"],
+                        [f"{N_WEIGHTS} weights, two layers of {SIZES[1]}", f"{len(train_x)} made-up training points", f"{STEPS:,} gradient descent steps",
+                         f"backprop check off by {backprop_gap:.1e}", f"the map holds {captured:.1%} of the path"], t)
+    grid = fig.add_gridspec(1, 3, width_ratios=[3.6, 2.6, 5], left=0.05, right=0.975, top=first, bottom=0.15, wspace=0.22)
+
+    # What it learned: the side of the line each new point falls on.
+    ax = fig.add_subplot(grid[0])
+    ax.contourf(GX, GY, guess, levels=[0, 0.5], colors=[t.pale], alpha=0.6)
+    ax.contour(GX, GY, guess, levels=[0.5], colors=[t.accent], linewidths=1.4)
+    ax.scatter(*test_x[test_y == 0].T, s=17, color=t.ink, edgecolor=t.surface, linewidth=0.6, zorder=3)
+    ax.scatter(*test_x[test_y == 1].T, s=17, color=t.mid, edgecolor=t.surface, linewidth=0.6, zorder=3)
+    ax.set_xticks([])
+    ax.set_yticks([])
+    ax.grid(False)
+    ax.spines["bottom"].set_visible(False)
+    look.title(ax, "Fig 1  What it learned", f"It tells the two spirals apart:\n{right:.0%} right on points it never saw", t,
+               key=[(t.ink, "spiral one"), (t.mid, "spiral two"), (t.accent, "the line it drew")])
+
+    # Loss during training.
+    ax = fig.add_subplot(grid[1])
+    ax.semilogy(losses, color=t.ink, lw=1.2)
+    ax.minorticks_off()
+    ax.set_xlim(0, STEPS * 1.04)
+    ax.set_xticks([0, STEPS // 2, STEPS], [f"{step:,}" for step in [0, STEPS // 2, STEPS]])
+    ax.yaxis.set_major_formatter(lambda v, _: f"{v:g}")
+    ax.scatter([STEPS], [losses[-1]], s=22, color=t.ink, zorder=4)
+    ax.annotate(f"{losses[-1]:.4f}", (STEPS, losses[-1]), xytext=(0, 9), textcoords="offset points", ha="right", va="bottom", fontsize=9.5, fontfamily=look.FIGURES, color=t.ink)
+    ax.set_xlabel("Gradient descent step")
+    ax.set_ylabel("Loss, each line ten times lower")
+    look.figures(ax)
+    look.title(ax, "Fig 2  Loss during training", f"Loss falls {losses[0] / losses[-1]:,.0f}-fold\nin {STEPS:,} steps", t)
+
+    # The loss landscape from above, with the path gradient descent took.
+    ax = fig.add_subplot(grid[2])
+    full = LinearSegmentedColormap.from_list("full", [t.surface, t.ink])
+    ramp = LinearSegmentedColormap.from_list("ramp", [full(0.0), full(0.78)])  # one hue, stopping short of solid ink so the path stays clear
+    ax.contourf(A, B, landscape, levels=levels, cmap=ramp, norm=LogNorm(landscape.min(), landscape.max()))
+    ax.contour(A, B, landscape, levels=levels[::3], colors=[t.surface], linewidths=0.4, alpha=0.5)
+    ax.plot(path_1, path_2, color=t.accent, lw=1.8)
+    ax.scatter(path_1[0], path_2[0], s=60, color=t.surface, edgecolor=t.accent, linewidth=1.6, zorder=4)
+    ax.scatter(path_1[-1], path_2[-1], s=70, color=t.accent, edgecolor=t.surface, linewidth=1.2, zorder=4)
+    for words, x, y in [("start", path_1[0], path_2[0]), (f"end, step {STEPS:,}", path_1[-1], path_2[-1])]:
+        ax.annotate(words, (x, y), xytext=(0, 13), textcoords="offset points", ha="center", va="bottom", fontsize=9.5, color=t.ink,
+                    bbox=dict(boxstyle="square,pad=0.25", fc=t.surface, ec="none"))
+    ax.set_xticks([])
+    ax.set_yticks([])
+    ax.grid(False)
+    ax.spines["bottom"].set_visible(False)
+    ax.set_xlabel("The direction training moved along most")
+    ax.set_ylabel("The second most")
+    look.title(ax, "Fig 3  The loss landscape from above", "Training leaves a high plateau, drops into a valley\nand follows its floor in one long curve", t,
+               key=[(t.accent, "the path gradient descent took"), (ramp(0.85), "stronger tone = higher loss")])
+
+    look.footer(fig, f"Source: neural_net.py. The points are two made-up spirals. The map is a flat slice through the loss surface of all {N_WEIGHTS} weights.", t)
+    look.save(fig, here / "result", t)
+
+matplotlib.rc_file_defaults()  # the animation below keeps matplotlib's usual look
 
 
 def draw_3d(ax, turn=0):
@@ -192,12 +235,6 @@ def draw_3d(ax, turn=0):
     ax.view_init(elev=38, azim=-55 + turn)
     ax.set_box_aspect(None, zoom=0.85)  # leaves room for the axis label
 
-
-draw_3d(ax3d)
-ax3d.set_title("The same landscape in 3D")
-fig.tight_layout()
-fig.savefig(here / "result.png", dpi=100)
-plt.close(fig)
 
 fig = plt.figure(figsize=(6.4, 5.6))
 ax = fig.add_subplot(projection="3d")

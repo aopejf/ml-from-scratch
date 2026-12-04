@@ -11,7 +11,10 @@ in four months of point-of-sale data from six sites, using nothing but SQL.
 **[Read the checks](checks.sql)** &nbsp;|&nbsp; **[Read the report queries](queries.sql)** &nbsp;|&nbsp;
 **[See the answers](queries_output.md)**
 
-![Free washes by employee, deposits night by night, failed payments by month, and what each leak is worth](result.png)
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="result_dark.png">
+  <img src="result.png" alt="Free washes by employee, deposits night by night, failed payments by month, and what each leak is worth">
+</picture>
 
 ## What it found
 

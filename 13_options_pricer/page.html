@@ -3,28 +3,34 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="color-scheme" content="light">
 <title>What is an option worth?</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Source+Sans+3:wght@400;600&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/plotly.js/2.35.3/plotly.min.js"></script>
 <script src="data.js"></script>
 <script src="pricer.js"></script>
 <style>
-  /* Colours follow the habit of financial models: blue is an input you may change, black is worked out, red is a loss. */
-  :root { --paper:#ffffff; --ink:#000000; --quiet:#5a5a5a; --rule:#000000; --hair:#d9d9d9; --input:#0b35d6; --model:#0b7a53; --flat:#8c8c8c; --loss:#c00000;
-    --serif:"Source Serif 4", Georgia, "Times New Roman", serif; --sans:"Source Sans 3", "Segoe UI", Arial, sans-serif; }
+  /* The same look as the charts in this repository (see _look/look.py): black, white and greys, one orange for the finding,
+     DIN for words, a fixed-width face for figures. One addition, from the habit of financial models: blue is an input you may change. */
+  :root { color-scheme: light dark; --paper:#ffffff; --ink:#0a0a0a; --quiet:#6a6a6a; --rule:#0a0a0a; --hair:#e3e3e3; --flat:#9a9a9a;
+    --accent:#ff4f00; --band:255,79,0; --loss:#c43c00; --input:#1f4fe0; --on:rgba(31,79,224,.09); --shade:rgba(10,10,10,.10);
+    --words: Bahnschrift, "DIN Alternate", Barlow, system-ui, sans-serif; --figures: Consolas, "IBM Plex Mono", ui-monospace, Menlo, monospace; }
+  @media (prefers-color-scheme: dark) {
+    :root { --paper:#0d1117; --ink:#f0f3f6; --quiet:#8b949e; --rule:#f0f3f6; --hair:#262c36; --flat:#6e7681;
+      --accent:#f55d1e; --band:245,93,30; --loss:#f55d1e; --input:#7aa2ff; --on:rgba(122,162,255,.16); --shade:rgba(240,243,246,.13); }
+  }
   * { box-sizing:border-box; }
-  html { color-scheme:light; }
-  body { margin:0; background:var(--paper); color:var(--ink); font:18px/1.62 var(--serif); }
+  body { margin:0; background:var(--paper); color:var(--ink); font:18px/1.55 var(--words); }
   main { max-width:60rem; margin:0 auto; padding:3.5rem 1.25rem 5rem; }
   main > p, main > h1, main > h2, main > .sentence, main > .answer, main > .dial, main > small { max-width:41rem; }
-  h1 { font-size:clamp(2.1rem, 6vw, 3.25rem); line-height:1.08; font-weight:600; letter-spacing:-0.015em; margin:0 0 1.5rem; }
-  h2 { font-size:1.55rem; line-height:1.2; font-weight:600; margin:4rem 0 0.8rem; }
+  h1 { font-size:clamp(2.1rem, 6vw, 3.25rem); line-height:1.04; font-weight:500; letter-spacing:-0.01em; margin:0 0 1.5rem; }
+  .tag { font:13px/1 var(--figures); letter-spacing:.06em; text-transform:uppercase; color:var(--quiet); margin:0 0 1.4rem; display:flex; align-items:center; gap:10px; }
+  .tag::before { content:""; width:10px; height:10px; background:var(--accent); }
+  h2 { font-size:1.7rem; line-height:1.15; font-weight:500; margin:4rem 0 0.9rem; padding-top:1rem; border-top:1px solid var(--rule); }
   p { margin:0 0 1.05rem; }
   a { color:inherit; text-underline-offset:3px; }
-  .key { font:400 0.9rem/1.45 var(--sans); color:var(--quiet); margin:0 0 2.5rem; }
+  .key { font:400 0.9rem/1.45 var(--words); color:var(--quiet); margin:0 0 2.5rem; }
   .key b, .in { color:var(--input); }
 
   .sentence { font-size:clamp(1.3rem, 3.6vw, 1.7rem); line-height:1.75; margin:0 0 0.4rem; }
@@ -32,19 +38,19 @@
     padding:0 1px; margin:0; text-align:center; font-variant-numeric:tabular-nums lining-nums; -moz-appearance:textfield; appearance:textfield; }
   .sentence select { appearance:auto; text-align:left; cursor:pointer; padding-right:0; }
   .sentence input::-webkit-outer-spin-button, .sentence input::-webkit-inner-spin-button { -webkit-appearance:none; margin:0; }
-  .sentence input.on { border-bottom-style:solid; background:#eef2ff; }
+  .sentence input.on { border-bottom-style:solid; background:var(--on); }
   .sentence .in { font-weight:600; }
   .glue { white-space:nowrap; }
   .answer { font-size:clamp(1.3rem, 3.6vw, 1.7rem); line-height:1.4; margin:0 0 1.4rem; }
   .answer output { font-weight:600; font-size:1.9em; letter-spacing:-0.01em; font-variant-numeric:tabular-nums lining-nums; }
-  .dial { display:grid; grid-template-columns:1fr auto; gap:0.1rem 1rem; align-items:center; font:400 0.95rem/1.4 var(--sans); color:var(--quiet); margin:0 0 2rem; }
+  .dial { display:grid; grid-template-columns:1fr auto; gap:0.1rem 1rem; align-items:center; font:400 0.95rem/1.4 var(--words); color:var(--quiet); margin:0 0 2rem; }
   .dial input { grid-column:1; width:100%; accent-color:var(--input); margin:0; height:28px; }
   .dial label { grid-column:1 / -1; }
-  button { font:400 0.95rem/1.4 var(--sans); color:var(--ink); background:none; border:0; padding:4px 0; text-decoration:underline; text-underline-offset:3px; cursor:pointer; }
+  button { font:400 0.95rem/1.4 var(--words); color:var(--ink); background:none; border:0; padding:4px 0; text-decoration:underline; text-underline-offset:3px; cursor:pointer; }
   :focus-visible { outline:2px solid var(--input); outline-offset:3px; }
 
   figure { margin:2rem 0 2.4rem; }
-  figcaption { font:400 0.95rem/1.5 var(--sans); color:var(--quiet); max-width:41rem; margin-top:0.5rem; }
+  figcaption { font:400 0.95rem/1.5 var(--words); color:var(--quiet); max-width:41rem; margin-top:0.5rem; }
   figcaption i { display:inline-block; width:22px; height:0; border-top:3px solid; vertical-align:4px; margin-right:5px; }
   figcaption i.dash { border-top-style:dashed; }
   .plot { height:340px; }
@@ -53,32 +59,34 @@
   @media (max-width: 760px) { .pair { grid-template-columns:1fr; } .plot { height:290px; } main { padding-top:2.25rem; } }
 
   .scroll { overflow-x:auto; margin:1.4rem 0 0.4rem; }
-  table { border-collapse:collapse; font:400 1rem/1.4 var(--sans); font-variant-numeric:tabular-nums lining-nums; border-top:2px solid var(--rule); border-bottom:2px solid var(--rule); }
+  table { border-collapse:collapse; font:400 0.95rem/1.4 var(--figures); border-top:1px solid var(--rule); border-bottom:1px solid var(--rule); }
+  th, td:first-child, td.words { font-family:var(--words); font-size:1rem; }
   th, td { padding:0.42rem 1.6rem 0.42rem 0; text-align:right; white-space:nowrap; }
   th:last-child, td:last-child { padding-right:0; }
   th:first-child, td:first-child { text-align:left; }
   td.words { text-align:left; white-space:normal; min-width:12rem; }
-  thead th { font-weight:600; border-bottom:1px solid var(--rule); vertical-align:bottom; }
+  thead th { font-weight:400; color:var(--quiet); border-bottom:1px solid var(--hair); vertical-align:bottom; }
   tbody tr.total td { border-top:1px solid var(--rule); font-weight:600; }
   .neg { color:var(--loss); }
   @media (max-width: 760px) { table { font-size:0.9rem; width:100%; } th, td { padding-right:0.8rem; } td.words { min-width:0; } }
-  .show { font:400 0.95rem/1.4 var(--sans); color:var(--quiet); margin:0 0 0.3rem; }
+  .show { font:400 0.95rem/1.4 var(--words); color:var(--quiet); margin:0 0 0.3rem; }
   .show button { margin-left:0.9rem; color:var(--quiet); }
   .show button[aria-pressed="true"] { color:var(--ink); font-weight:600; text-decoration-thickness:2px; }
-  .aside { font:400 0.95rem/1.5 var(--sans); color:var(--quiet); margin-top:0.6rem; }
+  .aside { font:400 0.95rem/1.5 var(--words); color:var(--quiet); margin-top:0.6rem; }
   tbody tr.mine td { font-weight:600; }
   .people { display:grid; grid-template-columns:repeat(3, 1fr); gap:0 2.5rem; }
   .people table { width:100%; }
   .people td.words { min-width:0; }
-  .people h3 { font:600 1.3rem/1.3 var(--serif); margin:1.6rem 0 0.2rem; }
-  .people p { font:400 0.95rem/1.5 var(--sans); color:var(--quiet); margin:0 0 0.6rem; }
+  .people h3 { font:600 1.3rem/1.3 var(--words); margin:1.6rem 0 0.2rem; }
+  .people p { font:400 0.95rem/1.5 var(--words); color:var(--quiet); margin:0 0 0.6rem; }
   @media (max-width: 900px) { .people { grid-template-columns:1fr; } }
-  small { display:block; font:400 0.92rem/1.55 var(--sans); color:var(--quiet); margin-top:4rem; padding-top:1rem; border-top:1px solid var(--hair); }
+  small { display:block; font:400 13px/1.6 var(--figures); color:var(--quiet); margin-top:4rem; padding-top:1rem; border-top:1px solid var(--hair); }
   small p { margin:0 0 0.6rem; }
 </style>
 </head>
 <body>
 <main>
+  <p class="tag">13 &nbsp;Options pricer</p>
   <h1>What is an option worth?</h1>
   <p>An option is the right to buy a share at a price agreed today, on a date in the future. You do not have to use it. That choice has a value, and working it out is one of the oldest problems in finance.</p>
   <p>I priced it with parts I had already built in this repository for other jobs: the engine that trains my neural networks, and the model that learned to draw handwritten digits. Then I checked the answers against what people really paid on <span id="when"></span>.</p>
@@ -103,7 +111,7 @@
 
   <figure>
     <div id="curve" class="plot"></div>
-    <figcaption><i style="color:var(--ink)"></i>What the option is worth today, for every share price. <i class="dash" style="color:var(--flat)"></i>What it pays on its last day. The dot is where you are. The steepness of the black line at the dot is delta.</figcaption>
+    <figcaption><i style="color:var(--ink)"></i>What the option is worth today, for every share price. <i class="dash" style="color:var(--flat)"></i>What it pays on its last day. The dot is where you are. The steepness of the solid line at the dot is delta.</figcaption>
   </figure>
 
   <h2 id="greeks">The Greeks, without the formulas</h2>
@@ -126,10 +134,10 @@
   <p>The tree earns its place on the last two rows. The formula only handles an option you must hold to the end. The tree can price one you may use early, by asking at every step whether using it now beats waiting.</p>
 
   <h2 id="smile">Where the formula is wrong</h2>
-  <p>The formula takes one volatility for the share. So I ran it backwards on real prices: for each option trading that day, what volatility would the formula need to give the price people paid? If the formula described the world, every option would give the same answer and the black line below would be flat.</p>
+  <p>The formula takes one volatility for the share. So I ran it backwards on real prices: for each option trading that day, what volatility would the formula need to give the price people paid? If the formula described the world, every option would give the same answer and the solid line below would be flat.</p>
   <figure>
     <div id="smileChart" class="plot" style="height:380px"></div>
-    <figcaption><i style="color:var(--ink)"></i>The market, from real option prices. <i style="color:var(--model)"></i>Options priced on futures from my diffusion model. <i class="dash" style="color:var(--flat)"></i>Priced on bell-curve futures, which is what the formula assumes.</figcaption>
+    <figcaption><i style="color:var(--ink)"></i>The market, from real option prices. <i style="color:var(--accent)"></i>Options priced on futures from my diffusion model. <i class="dash" style="color:var(--flat)"></i>Priced on bell-curve futures, which is what the formula assumes.</figcaption>
   </figure>
   <p id="smileNote"></p>
   <p id="solverNote"></p>
@@ -146,7 +154,7 @@
     <figure>
       <p class="show">&nbsp;</p>
       <div id="endings" class="plot"></div>
-      <figcaption>Where three months end up. <i style="color:var(--ink)"></i>Real history. <i style="color:var(--model)"></i>Diffusion model. <i class="dash" style="color:var(--flat)"></i>Bell curve. The scale is stretched so the rare big moves show.</figcaption>
+      <figcaption>Where three months end up. <i style="color:var(--ink)"></i>Real history. <i style="color:var(--accent)"></i>Diffusion model. <i class="dash" style="color:var(--flat)"></i>Bell curve. The scale is stretched so the rare big moves show.</figcaption>
     </figure>
   </div>
   <p id="printNote"></p>
@@ -172,12 +180,12 @@ const day = iso => new Date(iso + "T12:00:00").toLocaleDateString("en-GB", { day
 function layout(extra) {
   return Object.assign({
     margin: { l: 58, r: 8, t: 8, b: 56 }, paper_bgcolor: "rgba(0,0,0,0)", plot_bgcolor: "rgba(0,0,0,0)",
-    font: { family: css("--sans"), size: 14, color: css("--quiet") }, showlegend: false,
-    hoverlabel: { bgcolor: "#fff", bordercolor: "#000", font: { family: css("--sans"), color: "#000" } },
+    font: { family: css("--words"), size: 14, color: css("--quiet") }, showlegend: false,
+    hoverlabel: { bgcolor: css("--paper"), bordercolor: css("--ink"), font: { family: css("--figures"), color: css("--ink") } },
     xaxis: axis({ showgrid: false }), yaxis: axis({}),
   }, extra);
 }
-function axis(extra) { return Object.assign({ gridcolor: css("--hair"), linecolor: "#000", zeroline: false, ticks: "outside", ticklen: 4, tickcolor: "#000", showline: true }, extra, extra.title ? { title: { text: extra.title.text, standoff: 18 } } : {}); }
+function axis(extra) { return Object.assign({ gridcolor: css("--hair"), linecolor: css("--ink"), zeroline: false, ticks: "outside", ticklen: 4, tickcolor: css("--ink"), showline: true, tickfont: { family: css("--figures"), size: 12.5 } }, extra, extra.title ? { title: { text: extra.title.text, standoff: 18 } } : {}); }
 const draw = (id, traces, lay) => Plotly.react(id, traces, layout(lay), { displayModeBar: false, responsive: true });
 
 const fields = ["sPrice", "sStrike", "sDays", "sVol", "sRate", "sDiv"];
@@ -225,8 +233,8 @@ function calculator() {
   const xs = Array.from({ length: 121 }, (_, i) => low + (high - low) * i / 120);
   draw("curve", [
     { x: xs, y: xs.map(x => Math.max(sign * (x - o.strike), 0)), mode: "lines", line: { color: css("--flat"), width: 2, dash: "dash" }, hovertemplate: "Share $%{x:.0f}: pays $%{y:.2f}<extra>Last day</extra>" },
-    { x: xs, y: xs.map(x => option({ ...o, price: x }).value), mode: "lines", line: { color: "#000", width: 2.5 }, hovertemplate: "Share $%{x:.0f}: worth $%{y:.2f}<extra>Today</extra>" },
-    { x: [o.price], y: [g.value], mode: "markers", marker: { color: css("--input"), size: 12, line: { color: "#fff", width: 2 } }, hovertemplate: "Now: $%{y:.2f}<extra></extra>" },
+    { x: xs, y: xs.map(x => option({ ...o, price: x }).value), mode: "lines", line: { color: css("--ink"), width: 2.5 }, hovertemplate: "Share $%{x:.0f}: worth $%{y:.2f}<extra>Today</extra>" },
+    { x: [o.price], y: [g.value], mode: "markers", marker: { color: css("--input"), size: 12, line: { color: css("--paper"), width: 2 } }, hovertemplate: "Now: $%{y:.2f}<extra></extra>" },
   ], { xaxis: axis({ showgrid: false, tickprefix: "$", title: { text: "Share price" } }), yaxis: axis({ tickprefix: "$", rangemode: "tozero" }), hovermode: "x" });
 }
 
@@ -240,7 +248,7 @@ function fixedCharts() {
 
   const X = D.methods;
   draw("treeChart", [
-    { x: X.tree_curve.map(r => r.steps), y: X.tree_curve.map(r => r.value), mode: "lines+markers", line: { color: "#000", width: 2 }, marker: { size: 7, color: "#000" }, hovertemplate: "%{x} steps: $%{y:.4f}<extra></extra>" },
+    { x: X.tree_curve.map(r => r.steps), y: X.tree_curve.map(r => r.value), mode: "lines+markers", line: { color: css("--ink"), width: 2 }, marker: { size: 7, color: css("--ink") }, hovertemplate: "%{x} steps: $%{y:.4f}<extra></extra>" },
   ], { xaxis: axis({ showgrid: false, type: "log", title: { text: "Steps in the tree" } }), yaxis: axis({ tickprefix: "$", tickformat: ".2f" }),
        shapes: [{ type: "line", xref: "paper", x0: 0, x1: 1, y0: X.formula, y1: X.formula, line: { color: css("--flat"), width: 2, dash: "dash" } }] });
   const row = (a, b, total) => `<tr${total ? ' class="total"' : ""}><td>${a}</td><td>${b}</td></tr>`;
@@ -251,10 +259,10 @@ function fixedCharts() {
 
   const S = D.smile, I = D.implied, spot = M.fund_price, rel = a => a.map(k => k / spot);
   draw("smileChart", [
-    { x: rel(S.diffusion.strike).concat(rel(S.diffusion.strike).reverse()), y: S.diffusion.high.concat(S.diffusion.low.slice().reverse()), fill: "toself", fillcolor: "rgba(11,122,83,.14)", line: { width: 0 }, hoverinfo: "skip" },
+    { x: rel(S.diffusion.strike).concat(rel(S.diffusion.strike).reverse()), y: S.diffusion.high.concat(S.diffusion.low.slice().reverse()), fill: "toself", fillcolor: `rgba(${css("--band")},.16)`, line: { width: 0 }, hoverinfo: "skip" },
     { x: rel(S.bell_curve.strike), y: S.bell_curve.volatility, mode: "lines", line: { color: css("--flat"), width: 2, dash: "dash" }, hovertemplate: "%{y:.1%}<extra>Bell curve</extra>" },
-    { x: rel(S.diffusion.strike), y: S.diffusion.volatility, mode: "lines", line: { color: css("--model"), width: 2.5 }, hovertemplate: "%{y:.1%}<extra>Diffusion</extra>" },
-    { x: rel(S.market.strike), y: S.market.volatility, mode: "lines", line: { color: "#000", width: 2.5 }, hovertemplate: "%{y:.1%}<extra>Market</extra>" },
+    { x: rel(S.diffusion.strike), y: S.diffusion.volatility, mode: "lines", line: { color: css("--accent"), width: 2.5 }, hovertemplate: "%{y:.1%}<extra>Diffusion</extra>" },
+    { x: rel(S.market.strike), y: S.market.volatility, mode: "lines", line: { color: css("--ink"), width: 2.5 }, hovertemplate: "%{y:.1%}<extra>Market</extra>" },
   ], { xaxis: axis({ showgrid: false, tickformat: ".0%", range: [0.79, 1.11], title: { text: "Strike, as a share of that day's price" } }), yaxis: axis({ tickformat: ".0%", title: { text: "Volatility the price implies" } }), hovermode: "x" });
   $("smileNote").textContent = `It slopes. Options that pay out if the market falls 10% imply ${pct(I.down_10)} volatility. At the day's price it is ${pct(I.atm)}, and 5% above it is ${pct(I.up_5)}. ` +
     `In money: a put at $${I.crash.strike} cost ${usd(I.crash.market)}. The formula, fed the volatility from the middle, says ${usd(I.crash.flat)}. People paid ${I.crash.times.toFixed(1)} times the formula's price to be covered against a crash. ` +
@@ -266,7 +274,7 @@ function fixedCharts() {
 
   const N = D.endings;
   const line = (ys, colour, name, dash) => ({ x: N.middle, y: ys.map(v => v > 0 ? v : null), mode: "lines", connectgaps: false, line: { color: colour, width: 2, dash: dash || "solid" }, hovertemplate: "%{x}%: %{y:.2%} of stretches<extra>" + name + "</extra>" });
-  draw("endings", [line(N.bell_curve, css("--flat"), "Bell curve", "dash"), line(N.diffusion, css("--model"), "Diffusion"), line(N.real, "#000", "Real")],
+  draw("endings", [line(N.bell_curve, css("--flat"), "Bell curve", "dash"), line(N.diffusion, css("--accent"), "Diffusion"), line(N.real, css("--ink"), "Real")],
     { xaxis: axis({ showgrid: false, ticksuffix: "%", title: { text: "Change over three months" } }), yaxis: axis({ type: "log", range: [-4, -0.5], tickvals: [0.0001, 0.001, 0.01, 0.1], ticktext: ["0.01%", "0.1%", "1%", "10%"], title: { text: "Share of stretches" } }) });
 
   const F = D.scenarios.fingerprints, C = D.scenarios.copied, gone = D.scenarios.discarded || 0;
@@ -282,7 +290,7 @@ function fixedCharts() {
 }
 
 function paths() {
-  const pick = { real: ["pReal", "#000"], diffusion: ["pMade", css("--model")], bell_curve: ["pBell", css("--flat")] };
+  const pick = { real: ["pReal", css("--ink")], diffusion: ["pMade", css("--accent")], bell_curve: ["pBell", css("--flat")] };
   for (const [name, [id]] of Object.entries(pick)) $(id).setAttribute("aria-pressed", name === shown);
   draw("paths", D.paths[shown].map(p => ({ y: p, mode: "lines", line: { color: pick[shown][1], width: 1.1 }, opacity: 0.55, hoverinfo: "skip" })),
     { xaxis: axis({ showgrid: false, title: { text: "Trading days" } }), yaxis: axis({ range: [62, 128] }) });
@@ -296,6 +304,7 @@ $("reset").addEventListener("click", () => { reset(); point(active); calculator(
 reset(); point(active);
 if (window.Plotly) { fixedCharts(); calculator(); }
 else $("verdict").textContent = "The chart library did not load. Check your internet connection and reload.";
+matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => { if (window.Plotly) { fixedCharts(); calculator(); } });
 </script>
 </body>
 </html>

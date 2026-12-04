@@ -3,7 +3,10 @@
 One page that answers the standard questions about a handful of stocks, from real price data:
 returns, volatility, drawdowns, correlations, and risk versus return.
 
-![The dashboard](dashboard.png)
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="dashboard_dark.png">
+  <img src="dashboard.png" alt="The dashboard">
+</picture>
 
 > This describes the past. It is not a forecast and not investment advice.
 

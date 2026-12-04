@@ -10,7 +10,10 @@ the answer with the share price. Then it turns the question round: what would ha
 **[Open the interactive valuation](https://aopejf.github.io/ml-from-scratch/valuation/)** &nbsp;|&nbsp;
 **[Download the Excel model](company_valuation_model.xlsx)**
 
-![Sales, free cash flow, the value build-up and the sensitivity table](result.png)
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="result_dark.png">
+  <img src="result.png" alt="Sales, free cash flow, the value build-up and the sensitivity table">
+</picture>
 
 ## What it found
 

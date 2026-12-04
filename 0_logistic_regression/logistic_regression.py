@@ -8,6 +8,7 @@ No machine-learning library is used. Only NumPy (for arithmetic on lists
 of numbers) and Matplotlib (for the picture at the end).
 """
 
+import sys
 from pathlib import Path
 
 import matplotlib
@@ -15,6 +16,11 @@ import matplotlib
 matplotlib.use("Agg")  # draw to a file instead of opening a window
 import matplotlib.pyplot as plt
 import numpy as np
+from matplotlib.colors import LinearSegmentedColormap
+
+HERE = Path(__file__).parent
+sys.path.insert(0, str(HERE.parent / "_look"))
+import look  # the colours and type every chart in this repository shares
 
 rng = np.random.default_rng(0)  # fixed seed, so every run gives the same result
 
@@ -136,32 +142,59 @@ print(f"  accuracy on unseen students:   {accuracy(test_x, test_y):.1%}")
 
 
 # ---------------------------------------------------------------------------
-# 6. Draw the picture.
+# 6. Draw the picture, once for a light page and once for a dark one.
 # ---------------------------------------------------------------------------
-fig, (left, right) = plt.subplots(1, 2, figsize=(12, 5))
-
-left.plot(loss_history, color="#2a6fdb")
-left.set_title("The loss falls as the model learns")
-left.set_xlabel("training step")
-left.set_ylabel("loss (how wrong)")
-
-# Shade the background by the model's predicted chance of passing.
-grid_s, grid_z = np.meshgrid(np.linspace(0, 10, 200), np.linspace(3, 10, 200))
+# The model's predicted chance of passing, over every mix of study and sleep.
+grid_s, grid_z = np.meshgrid(np.linspace(-0.2, 10.2, 200), np.linspace(2.8, 10.2, 200))  # a little past the data, so no dot is cut
 grid = (np.column_stack([grid_s.ravel(), grid_z.ravel()]) - mean) / spread
 grid_prob = predict_probability(grid, weights, bias).reshape(grid_s.shape)
-
-shading = right.contourf(grid_s, grid_z, grid_prob, levels=20, cmap="RdYlGn", alpha=0.6)
-right.contour(grid_s, grid_z, grid_prob, levels=[0.5], colors="black", linewidths=2)
 raw_test = inputs[300:]
-right.scatter(*raw_test[test_y == 1].T, color="#1a7f37", edgecolor="white", label="passed")
-right.scatter(*raw_test[test_y == 0].T, color="#c62828", edgecolor="white", marker="X", label="failed")
-right.set_title("Unseen students. Black line = the 50/50 boundary")
-right.set_xlabel("hours studied")
-right.set_ylabel("hours slept")
-right.legend(loc="lower left")
-fig.colorbar(shading, ax=right, label="predicted chance of passing")
 
-out = Path(__file__).with_name("result.png")
-fig.tight_layout()
-fig.savefig(out, dpi=130)
-print(f"\nSaved picture: {out.name}")
+wrong = int(np.sum((predict_probability(test_x, weights, bias) > 0.5) != test_y))
+fall = loss_history[0] - loss_history[-1]
+mostly_done = next(i for i, value in enumerate(loss_history) if value <= loss_history[-1] + 0.1 * fall)
+
+for t in look.modes():
+    fig = plt.figure(figsize=(13, 8.2))
+    first = look.header(fig, "00  Logistic regression from scratch", f"{accuracy(test_x, test_y):.0%}",
+                        ["of students the model never saw are called right,", "pass or fail, from hours studied and hours slept"],
+                        [f"{n_students} made-up students", f"{len(train_y)} to train on, {len(test_y)} held back",
+                         "2 inputs, 3 numbers learned", f"{steps} steps of gradient descent", "NumPy only, no ML library"], t)
+    panels = fig.add_gridspec(1, 2, width_ratios=[1, 1.45], left=0.065, right=0.975, top=first, bottom=0.15, wspace=0.17)
+
+    # The loss, step by step.
+    ax = fig.add_subplot(panels[0])
+    ax.plot(loss_history, color=t.ink, linewidth=1.8)
+    ax.scatter([mostly_done], [loss_history[mostly_done]], s=70, color=t.accent, edgecolor=t.surface, linewidth=1.5, zorder=4)
+    ax.annotate(f"step {mostly_done}", (mostly_done, loss_history[mostly_done]), textcoords="offset points", xytext=(42, 34), va="center",
+                fontsize=11, fontfamily=look.FIGURES, color=t.ink,
+                arrowprops=dict(arrowstyle="-", color=t.quiet, lw=0.8, shrinkA=2, shrinkB=6))
+    ax.annotate("nine tenths of\nthe fall is done", (mostly_done, loss_history[mostly_done]), textcoords="offset points", xytext=(42, 24),
+                va="top", fontsize=9.5, color=t.quiet, linespacing=1.4)
+    ax.set_xlim(-8, steps)
+    ax.set_ylim(0, loss_history[0] * 1.08)
+    ax.set_xlabel("Training step")
+    ax.set_ylabel("Loss (how wrong the guesses are)")
+    look.figures(ax)
+    look.title(ax, f"Fig 1  The loss over {steps} training steps",
+               f"The loss falls from {loss_history[0]:.2f} to {loss_history[-1]:.2f},\nmost of it in the first {mostly_done} steps", t)
+
+    # The students held back, on the model's map of who passes.
+    ax = fig.add_subplot(panels[1])
+    ramp = LinearSegmentedColormap.from_list("ramp", [t.surface, t.pale])
+    ax.contourf(grid_s, grid_z, grid_prob, levels=np.linspace(0, 1, 11), cmap=ramp, antialiased=False, zorder=0)
+    ax.contour(grid_s, grid_z, grid_prob, levels=[0.5], colors=[t.ink], linewidths=1.6)
+    ax.scatter(*raw_test[test_y == 1].T, s=44, color=t.ink, edgecolor=t.surface, linewidth=1, zorder=3)
+    ax.scatter(*raw_test[test_y == 0].T, s=44, color=t.accent, edgecolor=t.surface, linewidth=1, zorder=3)
+    ax.grid(False)
+    ax.set_xlim(-0.2, 10.2)
+    ax.set_ylim(2.8, 10.2)
+    ax.set_xlabel("Hours studied")
+    ax.set_ylabel("Hours slept")
+    look.figures(ax)
+    look.title(ax, f"Fig 2  The {len(test_y)} students held back",
+               f"One straight line splits pass from fail,\nand puts {wrong} of the {len(test_y)} unseen students on the wrong side", t,
+               key=[(t.ink, "passed"), (t.accent, "failed"), (t.pale, "shaded where the model says pass, line at 50/50")])
+
+    look.footer(fig, "Source: logistic_regression.py. The students are invented by a formula with noise, so the two groups overlap.", t)
+    look.save(fig, HERE / "result", t)

@@ -3,7 +3,10 @@
 A yes/no classifier written in plain NumPy, with no machine-learning library doing the work.
 It predicts whether a breast tumour is cancerous from 30 measurements of its cells.
 
-![Result](result_real_data.png)
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="result_real_data_dark.png">
+  <img src="result_real_data.png" alt="The loss during training, what the lower cut-off trades, and the ten largest weights">
+</picture>
 
 ## Result
 

@@ -7,62 +7,79 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/plotly.js/2.35.3/plotly.min.js"></script>
 <script src="data.js"></script>
 <script src="dcf.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
 <style>
-  :root { --bg:#f9f9f7; --card:#fcfcfb; --ink:#0b0b0b; --soft:#52514e; --muted:#898781; --line:#e1e0d9; --axis:#c3c2b7;
-    --blue:#2a78d6; --orange:#eb6834; --grey:#c3c2b7; --bad:#d03b3b; --goodtext:#006300; --wash:rgba(42,120,214,.10); --heat:42,120,214; }
+  /* The same look as the charts in this repository (see _look/look.py): black, white and greys, one orange, DIN for words, a fixed-width face for figures. */
+  :root { color-scheme: light dark; --surface:#ffffff; --ink:#0a0a0a; --quiet:#6a6a6a; --rule:#e3e3e3; --pale:#d6d6d6; --mid:#9a9a9a; --accent:#ff4f00; --accent-ink:#c43c00;
+    --wash:rgba(10,10,10,.05); --heat:10,10,10;
+    --words: Bahnschrift, "DIN Alternate", Barlow, system-ui, sans-serif; --figures: Consolas, "IBM Plex Mono", ui-monospace, Menlo, monospace; }
   @media (prefers-color-scheme: dark) {
-    :root { --bg:#0d0d0d; --card:#1a1a19; --ink:#f0efec; --soft:#c3c2b7; --muted:#898781; --line:#2c2c2a; --axis:#383835;
-      --blue:#3987e5; --orange:#d95926; --grey:#55544f; --bad:#e66767; --goodtext:#0ca30c; --wash:rgba(57,135,229,.16); --heat:57,135,229; }
+    :root { --surface:#0d1117; --ink:#f0f3f6; --quiet:#8b949e; --rule:#262c36; --pale:#3a424d; --mid:#6e7681; --accent:#f55d1e; --accent-ink:#f55d1e;
+      --wash:rgba(240,243,246,.07); --heat:240,243,246; }
   }
   * { box-sizing:border-box; }
-  body { margin:0; background:var(--bg); color:var(--ink); font:15px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; }
-  main { max-width:1240px; margin:0 auto; padding:24px 16px 56px; }
-  h1 { font-size:26px; margin:0 0 4px; }
-  .sub { color:var(--soft); margin:0 0 6px; max-width:78ch; }
-  .tag { display:inline-block; margin:6px 0 14px; padding:4px 10px; border:1px solid var(--line); border-radius:999px; font-size:13px; color:var(--soft); background:var(--card); }
-  nav { position:sticky; top:0; z-index:5; background:var(--bg); padding:8px 0; margin-bottom:10px; display:flex; flex-wrap:wrap; gap:6px; border-bottom:1px solid var(--line); }
-  nav a { color:var(--soft); text-decoration:none; padding:5px 10px; border-radius:8px; font-size:14px; }
-  nav a:hover { background:var(--wash); color:var(--ink); }
-  h2 { font-size:19px; margin:34px 0 2px; scroll-margin-top:60px; }
-  .lead { color:var(--soft); margin:0 0 12px; max-width:82ch; }
-  .grid { display:grid; grid-template-columns:repeat(12, 1fr); gap:14px; }
-  .card { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:14px; min-width:0; }
-  .card h3 { font-size:14px; margin:0 0 2px; }
-  .card p.note { color:var(--soft); font-size:13px; margin:0 0 6px; }
+  body { margin:0; background:var(--surface); color:var(--ink); font:16px/1.5 var(--words); }
+  main { max-width:1240px; margin:0 auto; padding:40px 20px 64px; }
+  .tag { font:13px/1 var(--figures); letter-spacing:.06em; text-transform:uppercase; color:var(--quiet); margin:0 0 20px; display:flex; align-items:center; gap:10px; }
+  .tag::before { content:""; width:10px; height:10px; background:var(--accent); }
+  h1 { font:500 clamp(34px, 5.4vw, 58px)/1.02 var(--words); letter-spacing:-0.01em; margin:0 0 16px; max-width:18em; }
+  .sub { font-size:20px; line-height:1.4; margin:0 0 12px; max-width:44em; }
+  .fine { font:13px/1.5 var(--figures); color:var(--quiet); margin:0 0 24px; }
+  nav { position:sticky; top:0; z-index:5; background:var(--surface); padding:12px 0 10px; margin-bottom:26px; display:flex; flex-wrap:wrap; gap:6px 24px;
+    border-top:1px solid var(--ink); border-bottom:1px solid var(--rule); }
+  nav a { font:13px/1 var(--figures); letter-spacing:.05em; text-transform:uppercase; color:var(--quiet); text-decoration:none; padding:4px 0; border-bottom:2px solid transparent; }
+  nav a:hover { color:var(--ink); border-bottom-color:var(--accent); }
+  h2 { font:500 30px/1.1 var(--words); margin:60px 0 8px; padding-top:16px; border-top:1px solid var(--ink); scroll-margin-top:64px; }
+  .lead { color:var(--quiet); font-size:17px; margin:0 0 22px; max-width:46em; }
+  .grid { display:grid; grid-template-columns:repeat(12, 1fr); gap:30px 36px; }
+  .card { min-width:0; border-top:1px solid var(--rule); padding-top:12px; }
+  .card h3 { font:400 13px/1.3 var(--figures); letter-spacing:.06em; text-transform:uppercase; color:var(--quiet); margin:0 0 6px; }
+  .card p.note { color:var(--quiet); font-size:15px; margin:0 0 8px; max-width:46em; }
   .w12 { grid-column:span 12; } .w6 { grid-column:span 6; } .w4 { grid-column:span 4; } .w5 { grid-column:span 5; } .w7 { grid-column:span 7; } .w8 { grid-column:span 8; }
   @media (max-width: 900px) { .w6, .w4, .w5, .w7, .w8 { grid-column:span 12; } }
-  .tiles { display:grid; grid-template-columns:repeat(auto-fit, minmax(170px, 1fr)); gap:14px; }
-  .tile { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:14px; }
-  .tile .label { color:var(--soft); font-size:13px; }
-  .tile .value { font-size:26px; font-weight:650; line-height:1.2; margin-top:2px; }
-  .tile .detail { color:var(--soft); font-size:13px; }
-  .plot { height:320px; }
-  .tablewrap { overflow:auto; }
-  table { width:100%; border-collapse:collapse; font-variant-numeric:tabular-nums; font-size:14px; }
-  th, td { padding:7px 9px; text-align:right; border-bottom:1px solid var(--line); white-space:nowrap; }
-  th:first-child, td:first-child { text-align:left; font-weight:600; }
-  th { color:var(--soft); font-weight:500; font-size:13px; }
-  table.heat td { text-align:center; border:2px solid var(--card); border-radius:6px; }
-  table.heat td.now { outline:2px solid var(--ink); outline-offset:-2px; font-weight:650; }
-  .controls { display:flex; flex-wrap:wrap; gap:10px 18px; align-items:center; margin:2px 0 8px; }
-  label.slider { display:grid; grid-template-columns:1fr auto; gap:0 10px; font-size:13.5px; color:var(--soft); min-width:230px; flex:1 1 230px; }
-  label.slider b { color:var(--ink); font-variant-numeric:tabular-nums; }
-  label.slider input { grid-column:span 2; width:100%; accent-color:var(--blue); }
-  label.slider small { grid-column:span 2; color:var(--muted); font-size:12px; }
-  button { padding:7px 12px; font:14px system-ui, sans-serif; border-radius:8px; border:1px solid var(--line); background:var(--card); color:var(--ink); cursor:pointer; }
-  :focus-visible { outline:2px solid var(--blue); outline-offset:2px; }
-  .verdict { font-size:15px; margin:10px 0 0; padding:10px 12px; border-left:3px solid var(--blue); background:var(--wash); border-radius:0 8px 8px 0; }
+  .tiles { display:grid; grid-template-columns:repeat(auto-fit, minmax(190px, 1fr)); gap:24px 36px; }
+  .tile { border-top:1px solid var(--ink); padding-top:10px; }
+  .tile .label { font:12px/1.3 var(--figures); letter-spacing:.06em; text-transform:uppercase; color:var(--quiet); }
+  .tile .value { font:500 38px/1.1 var(--words); letter-spacing:-0.01em; margin-top:8px; }
+  .tile .detail { color:var(--quiet); font-size:14px; margin-top:2px; }
+  .plot { height:340px; } .plot.tall { height:640px; }
+  .tablewrap { overflow:auto; max-height:640px; }
+  table { width:100%; border-collapse:collapse; font:14px/1.4 var(--figures); }
+  th, td { padding:8px 10px; text-align:right; border-bottom:1px solid var(--rule); white-space:nowrap; }
+  th:first-child, td:first-child { text-align:left; }
+  td:first-child { font:15px/1.3 var(--words); }
+  td.flag, th.flag { text-align:left; white-space:normal; min-width:150px; font-family:var(--words); }
+  th { color:var(--quiet); font-weight:400; font-size:12px; letter-spacing:.05em; text-transform:uppercase; border-bottom:1px solid var(--ink); position:sticky; top:0; background:var(--surface); }
+  table.sortable th { cursor:pointer; user-select:none; }
+  table.sortable tbody tr { cursor:pointer; } table.sortable tbody tr:hover, table.sortable tbody tr.picked { background:var(--wash); }
+  table.heat td { text-align:center; border:2px solid var(--surface); }
+  table.heat td.now { outline:2px solid var(--accent); outline-offset:-2px; font-weight:700; }
+  .pill { display:inline-block; padding:1px 8px; font-size:13px; border:1px solid var(--pale); margin:1px 4px 1px 0; }
+  .pill.warn::before { content:"▲ "; color:var(--accent); } .pill.wait::before { content:"● "; color:var(--quiet); }
+  .controls { display:flex; flex-wrap:wrap; gap:14px 28px; align-items:center; margin:4px 0 10px; }
+  label.slider { display:grid; grid-template-columns:1fr auto; gap:0 10px; font-size:15px; color:var(--quiet); min-width:230px; flex:1 1 230px; }
+  label.slider b { color:var(--ink); font:500 15px var(--figures); }
+  label.slider input { grid-column:span 2; width:100%; accent-color:var(--accent); }
+  label.slider small { grid-column:span 2; color:var(--quiet); font-size:13px; }
+  button { font:500 12px/1 var(--figures); letter-spacing:.06em; text-transform:uppercase; padding:12px 16px; border-radius:0; border:1px solid var(--ink);
+    background:var(--ink); color:var(--surface); cursor:pointer; }
+  select { font:15px/1.2 var(--words); padding:9px 10px; border-radius:0; border:1px solid var(--ink); background:var(--surface); color:var(--ink); }
+  :focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+  .verdict { font-size:18px; line-height:1.45; margin:18px 0 0; padding:2px 0 2px 16px; border-left:3px solid var(--accent); max-width:52em; }
   ul.plain { margin:6px 0 0; padding-left:20px; } ul.plain li { margin:4px 0; }
-  .neg { color:var(--bad); }
-  footer { color:var(--soft); font-size:13px; margin-top:28px; max-width:85ch; }
-  footer a { color:var(--blue); }
+  .neg { color:var(--accent-ink); }
+  footer { color:var(--quiet); font:13px/1.6 var(--figures); margin-top:60px; padding-top:14px; border-top:1px solid var(--rule); }
+  footer a { color:inherit; text-underline-offset:3px; }
 </style>
 </head>
 <body>
 <main>
+  <p class="tag">11 &nbsp;Company valuation</p>
   <h1 id="title"></h1>
   <p class="sub">A discounted cash flow valuation built from the company's own filed accounts. It forecasts ten years of cash, shrinks it back to today's money, and compares the answer with the share price.</p>
-  <span class="tag" id="tag"></span>
+  <p class="fine" id="tag"></p>
   <nav aria-label="Sections">
     <a href="#history">1. What it has done</a><a href="#value">2. Value it yourself</a><a href="#sure">3. How sure?</a><a href="#price">4. What the price assumes</a>
   </nav>
@@ -89,7 +106,7 @@
       </div>
       <p class="verdict" id="verdict"></p>
     </section>
-    <section class="card w5"><h3>Adding it up</h3><p class="note">$ billions. Blue: what the model says shareholders own. Orange: what the market pays today.</p><div id="bridge" class="plot"></div></section>
+    <section class="card w5"><h3>Adding it up</h3><p class="note">$ billions. Grey: the pieces. Then what the model says shareholders own and, in orange, what the market pays today.</p><div id="bridge" class="plot"></div></section>
     <section class="card w7"><h3>Free cash flow: reported, forecast, and worth today</h3><p class="note">$ billions. The line shows each forecast year shrunk back to today's money.</p><div id="cashChart" class="plot"></div></section>
     <section class="card w12"><h3>The forecast, year by year</h3><p class="note">$ billions.</p><div class="tablewrap"><table id="forecastTable"></table></div></section>
   </div>
@@ -124,12 +141,12 @@ const signedPct = v => (v >= 0 ? "+" : "") + (v * 100).toFixed(0) + "%";
 function layout(extra) {
   return Object.assign({
     margin: { l: 48, r: 16, t: 8, b: 36 }, paper_bgcolor: "rgba(0,0,0,0)", plot_bgcolor: "rgba(0,0,0,0)",
-    font: { family: 'system-ui, "Segoe UI", sans-serif', size: 12.5, color: css("--soft") }, showlegend: false, bargap: 0.25,
-    hoverlabel: { bgcolor: css("--card"), bordercolor: css("--axis"), font: { color: css("--ink") } },
+    font: { family: css("--words"), size: 13, color: css("--quiet") }, showlegend: false, bargap: 0.25,
+    hoverlabel: { bgcolor: css("--surface"), bordercolor: css("--ink"), font: { family: css("--figures"), color: css("--ink") } },
     xaxis: axis({ showgrid: false, dtick: 2 }), yaxis: axis({}),
   }, extra);
 }
-function axis(extra) { return Object.assign({ gridcolor: css("--line"), linecolor: css("--axis"), zerolinecolor: css("--axis") }, extra); }
+function axis(extra) { return Object.assign({ gridcolor: css("--rule"), linecolor: css("--pale"), zerolinecolor: css("--pale"), tickfont: { family: css("--figures"), size: 12 } }, extra); }
 const draw = (id, traces, lay) => Plotly.react(id, traces, layout(lay), { displayModeBar: false, responsive: true });
 const tile = (label, value, detail) => `<div class="tile"><div class="label">${label}</div><div class="value">${value}</div><div class="detail">${detail || ""}</div></div>`;
 
@@ -162,32 +179,32 @@ function everything() {
   // Sales and margin
   const years = h.map(r => r.fiscal_year), fy = v.rows.map(r => r.year);
   draw("salesChart", [
-    { type: "bar", x: years, y: h.map(r => r.revenue / 1e9), marker: { color: css("--blue") }, hovertemplate: "%{x}: $%{y:.1f}bn reported<extra></extra>" },
-    { type: "bar", x: fy, y: v.rows.map(r => r.revenue / 1e9), marker: { color: css("--grey") }, hovertemplate: "%{x}: $%{y:.1f}bn forecast<extra></extra>" },
+    { type: "bar", x: years, y: h.map(r => r.revenue / 1e9), marker: { color: css("--ink") }, hovertemplate: "%{x}: $%{y:.1f}bn reported<extra></extra>" },
+    { type: "bar", x: fy, y: v.rows.map(r => r.revenue / 1e9), marker: { color: css("--pale") }, hovertemplate: "%{x}: $%{y:.1f}bn forecast<extra></extra>" },
   ], { yaxis: axis({ tickprefix: "$", ticksuffix: "bn" }) });
   draw("marginChart", [
-    { x: years, y: h.map(r => r.margin * 100), mode: "lines+markers", line: { color: css("--blue"), width: 2 }, marker: { size: 8 }, hovertemplate: "%{x}: %{y:.2f}%<extra></extra>" },
-    { x: [fy[0], fy[fy.length - 1]], y: [a.margin * 100, a.margin * 100], mode: "lines", line: { color: css("--grey"), width: 2, dash: "dash" }, hovertemplate: "Assumed: %{y:.2f}%<extra></extra>" },
+    { x: years, y: h.map(r => r.margin * 100), mode: "lines+markers", line: { color: css("--ink"), width: 2 }, marker: { size: 8 }, hovertemplate: "%{x}: %{y:.2f}%<extra></extra>" },
+    { x: [fy[0], fy[fy.length - 1]], y: [a.margin * 100, a.margin * 100], mode: "lines", line: { color: css("--mid"), width: 2, dash: "dash" }, hovertemplate: "Assumed: %{y:.2f}%<extra></extra>" },
   ], { yaxis: axis({ ticksuffix: "%", rangemode: "tozero" }),
-       annotations: [{ x: fy[4], y: a.margin * 100, text: "assumed", showarrow: false, yshift: 12, font: { color: css("--soft") } }] });
+       annotations: [{ x: fy[4], y: a.margin * 100, text: "assumed", showarrow: false, yshift: 12, font: { color: css("--quiet") } }] });
 
   // Adding it up
   const parts = [["Ten years<br>of cash", v.forecastPresent], ["Everything<br>after", v.terminalPresent], ["Less<br>debt", -S.debt], ["Plus<br>cash", S.cash]];
   let level = 0; const base = [], height = [];
   parts.forEach(([, value]) => { base.push(Math.min(level, level + value) / 1e9); height.push(Math.abs(value) / 1e9); level += value; });
-  const labels = parts.map(p => p[0]).concat(["Worth to<br>shareholders", "What the<br>market pays"]);
+  const labels = parts.map(p => p[0]).concat(["Model<br>says", "Market<br>pays"]);
   draw("bridge", [
-    { type: "bar", x: labels.slice(0, 4), y: height, base, marker: { color: css("--grey") }, text: parts.map(p => bn(Math.abs(p[1]), 0)), textposition: "outside", cliponaxis: false, textfont: { color: css("--ink") }, hoverinfo: "skip" },
-    { type: "bar", x: labels.slice(4), y: [v.equityValue / 1e9, D.ratios.market_value / 1e9], marker: { color: [css("--blue"), css("--orange")] },
-      text: [bn(v.equityValue, 0), bn(D.ratios.market_value, 0)], textposition: "outside", cliponaxis: false, textfont: { color: css("--ink") }, hoverinfo: "skip" },
-  ], { margin: { l: 48, r: 8, t: 22, b: 52 }, xaxis: axis({ showgrid: false, tickfont: { size: 11.5 } }), yaxis: axis({ tickprefix: "$", ticksuffix: "bn" }) });
+    { type: "bar", x: labels.slice(0, 4), y: height, base, marker: { color: css("--mid") }, text: parts.map(p => bn(Math.abs(p[1]), 0)), textposition: "outside", cliponaxis: false, textfont: { family: css("--figures"), color: css("--ink") }, hoverinfo: "skip" },
+    { type: "bar", x: labels.slice(4), y: [v.equityValue / 1e9, D.ratios.market_value / 1e9], marker: { color: [css("--ink"), css("--accent")] },
+      text: [bn(v.equityValue, 0), bn(D.ratios.market_value, 0)], textposition: "outside", cliponaxis: false, textfont: { family: css("--figures"), color: css("--ink") }, hoverinfo: "skip" },
+  ], { margin: { l: 48, r: 8, t: 22, b: 52 }, xaxis: axis({ showgrid: false, tickangle: 0, tickfont: { family: css("--words"), size: 11.5 } }), yaxis: axis({ tickprefix: "$", ticksuffix: "bn" }) });
 
   // Cash
   const past = h.filter(r => r.free_cash_flow !== 0);
   draw("cashChart", [
-    { type: "bar", x: past.map(r => r.fiscal_year), y: past.map(r => r.free_cash_flow / 1e9), marker: { color: css("--blue") }, hovertemplate: "%{x}: $%{y:.1f}bn reported<extra></extra>" },
-    { type: "bar", x: fy, y: v.rows.map(r => r.freeCashFlow / 1e9), marker: { color: css("--grey") }, hovertemplate: "%{x}: $%{y:.1f}bn forecast<extra></extra>" },
-    { x: fy, y: v.rows.map(r => r.presentValue / 1e9), mode: "lines+markers", line: { color: css("--orange"), width: 2 }, marker: { size: 7 }, hovertemplate: "%{x}: worth $%{y:.1f}bn today<extra></extra>" },
+    { type: "bar", x: past.map(r => r.fiscal_year), y: past.map(r => r.free_cash_flow / 1e9), marker: { color: css("--ink") }, hovertemplate: "%{x}: $%{y:.1f}bn reported<extra></extra>" },
+    { type: "bar", x: fy, y: v.rows.map(r => r.freeCashFlow / 1e9), marker: { color: css("--pale") }, hovertemplate: "%{x}: $%{y:.1f}bn forecast<extra></extra>" },
+    { x: fy, y: v.rows.map(r => r.presentValue / 1e9), mode: "lines+markers", line: { color: css("--accent"), width: 2 }, marker: { size: 7 }, hovertemplate: "%{x}: worth $%{y:.1f}bn today<extra></extra>" },
   ], { yaxis: axis({ tickprefix: "$", ticksuffix: "bn" }) });
 
   // Forecast table
@@ -206,7 +223,7 @@ function everything() {
     steps.map((dw, i) => `<tr><td>${pct(a.wacc + dw)}</td>` + cells[i].map((x, j) => {
       if (x === null) return "<td>n/a</td>";
       const t = hi > lo ? (x - lo) / (hi - lo) : 0.5;
-      return `<td class="${dw === 0 && steps[j] === 0 ? "now" : ""}" style="background:rgba(${css("--heat")},${(0.08 + 0.62 * t).toFixed(2)});color:${t > 0.6 ? "#fff" : "inherit"}">${usd(x)}</td>`;
+      return `<td class="${dw === 0 && steps[j] === 0 ? "now" : ""}" style="background:rgba(${css("--heat")},${(0.03 + 0.17 * t).toFixed(2)})">${usd(x)}</td>`;
     }).join("") + "</tr>").join("") + "</tbody>";
 
   const stories = [["Cautious", -0.03, -0.004], ["Your settings", 0, 0], ["Optimistic", 0.03, 0.004]];
@@ -223,7 +240,7 @@ function everything() {
     `<li>Sales growth next year of <b>${say(g, 1)}</b>, fading over ten years. Your setting: ${pct(a.growth_start)}. The best year in the last ten was ${pct(Math.max(...h.map(r => r.growth)))}.</li>` +
     `<li>An operating margin of <b>${say(m, 1)}</b>. Your setting: ${pct(a.margin, 2)}. The best year in the last ten was ${pct(Math.max(...h.map(r => r.margin)), 2)}.</li>` +
     `<li>Investors accepting a return of <b>${say(w, 1)}</b> a year. Your setting: ${pct(a.wacc, 2)}. Government bonds pay ${pct(D.capital.risk_free_rate, 2)} with no risk.</li></ul>` +
-    `<p class="note" style="margin-top:10px;color:var(--soft)">Read this as a list of what the market must believe, not as proof the market is wrong. Investors may expect the company to keep growing well past ten years, or may accept a low return from a business this steady. A simple model cannot settle that. It can only show the size of the bet.</p>`;
+    `<p class="note" style="margin-top:10px;color:var(--quiet)">Read this as a list of what the market must believe, not as proof the market is wrong. Investors may expect the company to keep growing well past ten years, or may accept a low return from a business this steady. A simple model cannot settle that. It can only show the size of the bet.</p>`;
 }
 
 $("title").textContent = `What is ${D.company.name} worth?`;

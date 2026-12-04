@@ -19,18 +19,17 @@ It saves (with --big, each name gets "_big" added, so the laptop model is kept):
     checkpoint.pt   everything needed to carry on
     model.pt        the finished model
     samples.md      the same prompt, continued at different points in training
-    result.png      the loss curve
+    history.json    the loss at every check, which chart.py draws
+    result.png      the loss curve (and result_dark.png for dark pages)
 """
 
+import json
 import math
+import subprocess
 import sys
 import time
 from pathlib import Path
 
-import matplotlib
-
-matplotlib.use("Agg")
-import matplotlib.pyplot as plt
 import numpy as np
 import torch
 
@@ -188,14 +187,12 @@ with open(here / f"samples{TAG}.md", "w", encoding="utf-8") as f:
         f.write(f"## After {at_minute} minutes (step {at_step:,})\n\n{text}\n\n")
     f.write(f"## Finished, {seconds_done / 3600:.1f} hours (step {step:,})\n\n{final_story}\n")
 
-fig, ax = plt.subplots(figsize=(8, 4.5))
-ax.plot(history["minutes"], history["train"], label="stories it trained on", color="#2a6fdb")
-ax.plot(history["minutes"], history["unseen"], label="stories it never saw", color="#e0662b")
-ax.set_xlabel("minutes of training")
-ax.set_ylabel("loss (lower is better)")
-ax.set_title("Story GPT: loss during training")
-ax.legend()
-fig.tight_layout()
-fig.savefig(here / f"result{TAG}.png", dpi=110)
-print(f"\nSaved: model{TAG}.pt, samples{TAG}.md, result{TAG}.png")
+# The picture is drawn by chart.py from this file, so it can be redrawn later without training again.
+history_file = here / f"history{TAG}.json"
+history_file.write_text(json.dumps({
+    "step": history["step"] + [step], "train": [round(v, 4) for v in history["train"]] + [round(train_loss, 4)],
+    "unseen": [round(v, 4) for v in history["unseen"]] + [round(unseen_loss, 4)],
+    "parameters": sum(p.numel() for p in model.parameters()), "config": CONFIG, "word_pieces": tokenizer.vocab_size}, indent=1))
+subprocess.run([sys.executable, str(here / "chart.py"), TAG], check=True)
+print(f"\nSaved: model{TAG}.pt, samples{TAG}.md, history{TAG}.json, result{TAG}.png")
 print("\n" + final_story)

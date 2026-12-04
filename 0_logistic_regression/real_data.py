@@ -12,6 +12,7 @@ scikit-learn is used for two things only: loading the dataset, and
 checking our answer at the end. The model and the training are still ours.
 """
 
+import sys
 from pathlib import Path
 
 import matplotlib
@@ -21,6 +22,10 @@ import matplotlib.pyplot as plt
 import numpy as np
 from sklearn.datasets import load_breast_cancer
 from sklearn.linear_model import LogisticRegression
+
+HERE = Path(__file__).parent
+sys.path.insert(0, str(HERE.parent / "_look"))
+import look  # the colours and type every chart in this repository shares
 
 rng = np.random.default_rng(0)
 
@@ -191,38 +196,81 @@ print(f"  biggest difference in any weight: {biggest_gap:.5f}")
 
 
 # ---------------------------------------------------------------------------
-# 7. Draw the picture.
+# 7. Draw the picture, once for a light page and once for a dark one.
 # ---------------------------------------------------------------------------
-fig, (a, b, c) = plt.subplots(1, 3, figsize=(17, 5))
+settled = next(i for i, value in enumerate(loss_history) if value <= loss_history[-1] * 1.01)  # first step within 1% of the end
+top = np.argsort(np.abs(weights))[-10:]  # the ten largest weights, largest last
+toward = int(np.sum(weights[top] > 0))
+reach = np.abs(weights[top]).max()
+mistakes = [(f"cancers missed\nof {n_cancer}", before["missed"], after["missed"]),
+            (f"false alarms\namong {n_healthy} healthy", before["false_alarm"], after["false_alarm"])]
+most = max(max(was, now) for _, was, now in mistakes)
 
-a.plot(loss_history, color="#2a6fdb")
-a.set_xscale("symlog")
-a.set_title("The loss falls as the model learns")
-a.set_xlabel("training step (log scale)")
-a.set_ylabel("loss (how wrong)")
+for t in look.modes():
+    fig = plt.figure(figsize=(13, 8.2))
+    first = look.header(fig, "00  Logistic regression from scratch", f"{after['caught']} of {n_cancer}",
+                        [f"cancers caught among {len(test_y)} unseen patients,", f"at the price of {after['false_alarm']} false alarms"],
+                        [f"{len(inputs)} real tumour samples", f"{inputs.shape[1]} measurements of each",
+                         f"{len(train_y)} to train on, {len(test_y)} held back", f"cut-off {cutoff:.3f}, set on training data",
+                         f"scikit-learn agrees on {agree:.0%} of patients"], t)
+    panels = fig.add_gridspec(1, 3, width_ratios=[1.05, 0.9, 1.1], left=0.065, right=0.975, top=first, bottom=0.15, wspace=0.3)
 
-grid = np.array([[caught, missed], [false_alarm, correctly_cleared]])
-labels = [["caught", "MISSED"], ["false alarm", "correctly cleared"]]
-tint = np.array([[0.35, 0.9], [0.7, 0.35]])
-b.imshow(tint, cmap="RdYlGn_r", vmin=0, vmax=1, alpha=0.6)
-for row in range(2):
-    for col in range(2):
-        b.text(col, row, f"{grid[row, col]}\n{labels[row][col]}", ha="center", va="center", fontsize=14)
-b.set_xticks([0, 1], ["model said: cancer", "model said: no cancer"])
-b.set_yticks([0, 1], ["really cancer", "really not"])
-b.set_title(f"{len(test_y)} unseen patients, cut-off {cutoff:.2f} ({test_acc:.1%} correct)")
+    # The loss, step by step. The steps are squeezed so the fast start and the long flat end both show.
+    ax = fig.add_subplot(panels[0])
+    ax.plot(loss_history, color=t.ink, linewidth=1.8)
+    ax.scatter([settled], [loss_history[settled]], s=70, color=t.accent, edgecolor=t.surface, linewidth=1.5, zorder=4)
+    ax.annotate("", (settled, loss_history[settled]), textcoords="offset points", xytext=(0, 30),
+                arrowprops=dict(arrowstyle="-", color=t.quiet, lw=0.8, shrinkA=0, shrinkB=7))
+    ax.annotate("within 1% of\nwhere it ends", (settled, loss_history[settled]), textcoords="offset points", xytext=(0, 35),
+                va="bottom", ha="center", fontsize=9.5, color=t.quiet, linespacing=1.4)
+    ax.annotate(f"step {settled:,}", (settled, loss_history[settled]), textcoords="offset points", xytext=(0, 68), va="bottom", ha="center",
+                fontsize=11, fontfamily=look.FIGURES, color=t.ink)
+    ax.set_xscale("symlog", linthresh=1)
+    ax.set_xlim(0, len(loss_history) - 1)
+    ax.set_ylim(0, loss_history[0] * 1.08)
+    ax.xaxis.set_major_formatter(lambda value, _: f"{value:,.0f}")
+    ax.set_xlabel("Training step (each mark is ten times the last)")
+    ax.set_ylabel("Loss (how wrong the guesses are)")
+    look.figures(ax)
+    look.title(ax, f"Fig 1  The loss over {len(loss_history) - 1:,} training steps",
+               f"The loss falls from {loss_history[0]:.2f} to {loss_history[-1]:.2f},\nand has settled by step {settled:,}", t)
 
-top = np.argsort(np.abs(weights))[-10:]
-c.barh(
-    [measurement_names[i] for i in top],
-    weights[top],
-    color=["#c62828" if w > 0 else "#1a7f37" for w in weights[top]],
-)
-c.axvline(0, color="black", linewidth=0.8)
-c.set_title("The 10 measurements the model leans on most")
-c.set_xlabel("weight  (right = points to cancer, left = points away)")
+    # The two kinds of mistake on the unseen patients, at the default cut-off and at the chosen one.
+    ax = fig.add_subplot(panels[1])
+    for i, (_, was, now) in enumerate(mistakes):
+        for x, value, colour in ((i - 0.17, was, t.mid), (i + 0.17, now, t.accent)):
+            ax.bar(x, value, width=0.3, color=colour)
+            ax.text(x, value + most * 0.025, f"{value}", ha="center", va="bottom", fontsize=12, fontfamily=look.FIGURES, color=t.ink)
+    ax.set_xticks(range(len(mistakes)), [name for name, _, _ in mistakes])
+    ax.set_xlim(-0.6, len(mistakes) - 0.4)
+    ax.set_ylim(0, most * 1.2)
+    ax.yaxis.set_major_locator(matplotlib.ticker.MaxNLocator(integer=True))
+    ax.set_ylabel(f"Patients, of the {len(test_y)} held back")
+    look.figures(ax)
+    for label in ax.get_xticklabels():
+        label.set_fontfamily(look.WORDS)
+    look.title(ax, "Fig 2  What the lower cut-off trades",
+               f"Missed cancers go from {before['missed']} to {after['missed']},\nfalse alarms from {before['false_alarm']} to {after['false_alarm']}", t,
+               key=[(t.mid, "cut-off 0.500  "), (t.accent, f"cut-off {cutoff:.3f}")])
 
-out = Path(__file__).with_name("result_real_data.png")
-fig.tight_layout()
-fig.savefig(out, dpi=130)
-print(f"\nSaved picture: {out.name}")
+    # The ten measurements with the largest weights: the name sits above its bar.
+    ax = fig.add_subplot(panels[2])
+    ax.barh(range(len(top)), weights[top], color=[t.ink if weight > 0 else t.mid for weight in weights[top]], height=0.2)
+    for i, index in enumerate(top):
+        ax.text(0, i + 0.2, str(measurement_names[index]).capitalize(), va="bottom", fontsize=9.5, color=t.ink)
+        side = 1 if weights[index] > 0 else -1
+        ax.text(weights[index] + side * reach * 0.025, i, f"{weights[index]:.2f}", va="center", ha="left" if side > 0 else "right",
+                fontsize=9.5, fontfamily=look.FIGURES, color=t.ink)
+    ax.set_xlim(min(0, weights[top].min() * 1.2), reach * 1.18)
+    ax.set_ylim(-0.45, len(top) - 0.2)
+    ax.set_yticks([])
+    ax.grid(False)
+    ax.grid(axis="x", color=t.rule, lw=0.8)
+    ax.set_xlabel("Weight (above zero points toward cancer)")
+    look.figures(ax)
+    look.title(ax, "Fig 3  The ten largest weights",
+               f"{'All ten' if toward == len(top) else f'{toward} of the ten'} point toward cancer,\n"
+               f"{str(measurement_names[top[-1]])} weighs most", t)
+
+    look.footer(fig, "Source: real_data.py. Breast Cancer Wisconsin (Diagnostic) data, UCI Machine Learning Repository, loaded through scikit-learn.", t)
+    look.save(fig, HERE / "result_real_data", t)

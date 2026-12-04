@@ -131,40 +131,88 @@ for f in theory:
     print(f"  theory {f:.4f} Hz   simulation {peak:.4f} Hz   off by {abs(peak - f) / f:.2%}")
 
 # ---------------------------------------------------------------------------
-# Pictures.
+# Pictures: result.png for a light page, result_dark.png for a dark one.
+# The look (colours, type) lives in ../_look/look.py and is shared by every project.
 # ---------------------------------------------------------------------------
+import sys
+
+sys.path.insert(0, str(here.parent / "_look"))
+import look
+from matplotlib.colors import LinearSegmentedColormap
+
+moments = [0, len(frames) // 12, len(frames) // 4, len(frames) - 1]  # which recorded frames to show
+off = [(found - f) / f for found, f in zip(measured, theory)]  # how far each note is from theory
+worst = max(abs(o) for o in off)
+side = "low" if max(off) < 0 else "high" if min(off) > 0 else "off"
+decimals = int(np.floor(-np.log10(drift)))  # how many decimal places the undamped energy holds to
+
+for t in look.modes():
+    fig = plt.figure(figsize=(13, 12.4))
+    first = look.header(fig, "07  Wave equation: a vibrating drum skin", f"{worst:.2%}",
+                        ["is the most any of the drum's first three notes is off", "the pen-and-paper answer, simulated from the equation alone"],
+                        [f"{N} x {N} grid", f"{steps:,} time steps of {dt * 1000:.1f} ms", f"damping {DAMPING}, wave speed {WAVE_SPEED:.0f} m/s",
+                         "simulated, nothing measured", "NumPy only"], t)
+    top = fig.add_gridspec(1, 1, left=0.05, right=0.975, top=first, bottom=0.49)
+    low = fig.add_gridspec(1, 2, width_ratios=[5, 7], left=0.05, right=0.975, top=0.322, bottom=0.08, wspace=0.2)
+
+    # The skin seen from above at four moments: orange where it is above rest, blue where it is below.
+    host = fig.add_subplot(top[0])
+    host.axis("off")
+    look.title(host, "Fig 1  The skin from above, at four moments",
+               f"The dent spreads as a ring and bounces off the rim.\nAfter {moments[-1] * 12 * dt:.0f} seconds the damping has all but stilled it", t,
+               key=[(t.accent, "above its resting height"), (t.series[1], "below")])
+    field = LinearSegmentedColormap.from_list("field", [t.series[1], t.surface, t.accent])
+    for cell, moment in zip(top[0].subgridspec(1, len(moments), wspace=0.04), moments):
+        ax = fig.add_subplot(cell)
+        image = ax.imshow(frames[moment], cmap=field, vmin=-0.2, vmax=0.2, origin="lower", extent=[-RADIUS, RADIUS, -RADIUS, RADIUS], interpolation="bilinear")
+        rim = plt.Circle((0, 0), RADIUS, facecolor="none", edgecolor=t.quiet, linewidth=0.8)
+        ax.add_patch(rim)
+        image.set_clip_path(rim)
+        ax.set_xlim(-RADIUS * 1.02, RADIUS * 1.02)
+        ax.set_ylim(-RADIUS * 1.02, RADIUS * 1.02)
+        ax.set_aspect("equal")
+        ax.axis("off")
+        ax.text(0, -RADIUS * 1.09, f"{moment * 12 * dt:.1f} s after the hit", ha="center", va="top", fontsize=9.5, fontfamily=look.FIGURES, color=t.quiet)
+
+    # Check 1: energy. The theory is the wide pale line, the simulation the thin one drawn on top of it.
+    ax = fig.add_subplot(low[0])
+    ax.semilogy(times, np.exp(-DAMPING * times), color=t.pale, lw=7, solid_capstyle="butt")
+    ax.semilogy(times, damped_energy / damped_energy[0], color=t.accent, lw=1.6)
+    ax.semilogy(times, free_energy / free_energy[0], color=t.ink, lw=1.6)
+    ax.set_xlim(0, times[-1])
+    ax.set_ylim(damped_energy[-1] / damped_energy[0] * 0.6, 2.6)
+    ax.minorticks_off()
+    ax.yaxis.set_major_formatter(lambda v, _: f"{v:.0%}" if v >= 0.01 else f"{v:.1%}")
+    ax.text(times[-1] * 0.985, 1.22, "damping off: energy does not change", ha="right", va="bottom", fontsize=9.5, color=t.quiet)
+    ax.set_xlabel("Seconds after the hit")
+    ax.set_ylabel("Energy left, as a share of the start")
+    look.figures(ax)
+    look.title(ax, "Fig 2  Check 1: energy", f"Energy drains at {measured_rate:.3f} a second, theory says {DAMPING},\nand with damping off it holds to {decimals} decimal places", t,
+               key=[(t.accent, "damping on"), (t.pale, "theory"), (t.ink, "damping off")])
+
+    # Check 2: the notes it rings at, against the notes theory predicts.
+    ax = fig.add_subplot(low[1])
+    for note, (f, found, o) in enumerate(zip(theory, measured, off), start=1):
+        ax.axvline(f, color=t.accent, lw=1.2, zorder=1)
+        ax.text(f + 0.025, 1.40, f"note {note}", va="top", fontsize=10, color=t.ink)
+        ax.text(f + 0.025, 1.305, f"theory {f:.4f} Hz\nfound  {found:.4f} Hz\n{abs(o):.2%} {'low' if o < 0 else 'high'}", va="top", fontsize=9, fontfamily=look.FIGURES,
+                color=t.quiet, linespacing=1.4)
+    ax.plot(frequencies, spectrum / spectrum.max(), color=t.ink, lw=1.3, zorder=3)
+    ax.set_xlim(0, 1.8)
+    ax.set_ylim(0, 1.46)
+    ax.set_yticks([0, 0.25, 0.5, 0.75, 1])
+    ax.set_xlabel("Frequency, Hz")
+    ax.set_ylabel("Loudness, as a share of the loudest note")
+    look.figures(ax)
+    look.title(ax, "Fig 3  Check 2: the notes the drum rings at", f"Its first three notes land within {worst:.2%} of the\npen-and-paper answer, each one slightly {side}", t,
+               key=[(t.ink, "what the simulated drum rings at"), (t.accent, "the notes theory predicts")])
+
+    look.footer(fig, "Source: drum.py, which steps the damped wave equation forward on a grid. The theory's notes are the zeros of a Bessel function.", t)
+    look.save(fig, here / "result", t)
+
+matplotlib.rc_file_defaults()  # the animation below keeps matplotlib's usual look
 shown = np.where(inside, 1.0, np.nan)  # hide the corners outside the circle
 skip = 2  # draw every 2nd grid line; the surface looks the same and renders faster
-
-fig = plt.figure(figsize=(17, 9))
-for i, moment in enumerate([0, len(frames) // 12, len(frames) // 4, len(frames) - 1]):
-    ax = fig.add_subplot(2, 4, i + 1, projection="3d")
-    ax.plot_surface(X[::skip, ::skip], Y[::skip, ::skip], (frames[moment] * shown)[::skip, ::skip], cmap="coolwarm", vmin=-0.4, vmax=0.4, linewidth=0)
-    ax.set_zlim(-1, 1)
-    ax.set_title(f"t = {moment * 12 * dt:.1f} s")
-    ax.set_axis_off()
-
-ax = fig.add_subplot(2, 2, 3)
-ax.semilogy(times, damped_energy / damped_energy[0], color="#c0392b", lw=2, label="simulation, with damping")
-ax.semilogy(times, np.exp(-DAMPING * times), "k:", label="theory: exp(-damping x time)")
-ax.semilogy(times, free_energy / free_energy[0], color="#2a6fdb", lw=2, label="simulation, no damping")
-ax.set_xlabel("seconds")
-ax.set_ylabel("energy left (share of start)")
-ax.set_title("Check 1: energy")
-ax.legend()
-
-ax = fig.add_subplot(2, 2, 4)
-ax.plot(frequencies, spectrum / spectrum.max(), color="#2a6fdb", lw=1.5, label="simulation")
-for i, f in enumerate(theory):
-    ax.axvline(f, color="#c0392b", ls="--", lw=1, label="theory (Bessel zeros)" if i == 0 else None)
-ax.set_xlim(0, 1.8)
-ax.set_xlabel("frequency (Hz)")
-ax.set_ylabel("loudness")
-ax.set_title("Check 2: the notes the drum rings at")
-ax.legend()
-fig.tight_layout()
-fig.savefig(here / "result.png", dpi=100)
-plt.close(fig)
 
 fig = plt.figure(figsize=(6, 5.2))
 ax = fig.add_subplot(projection="3d")

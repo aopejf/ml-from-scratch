@@ -25,9 +25,13 @@ if not LIVE:
 import matplotlib.pyplot as plt
 import numpy as np
 from matplotlib.animation import FuncAnimation, PillowWriter
+from matplotlib.colors import LinearSegmentedColormap
 from sklearn.datasets import make_moons
 
 from nn import Adam, Network, cross_entropy, optimizer_step, zero_grads
+
+sys.path.insert(0, str(Path(__file__).parent.parent / "_look"))
+import look  # the colours and type every chart in this repository shares; used for result.png
 
 STEPS = 600
 SNAPSHOT_EVERY = 10
@@ -144,9 +148,63 @@ for name, model in models.items():
 # ---------------------------------------------------------------------------
 here = Path(__file__).parent
 n_snapshots = STEPS // SNAPSHOT_EVERY + 1
-draw(n_snapshots - 1)
-fig.savefig(here / "result.png", dpi=120)
-print("\nSaved picture: result.png")
+
+# The final picture is drawn on its own, in the repository's shared look: once for a light page, once for a dark one.
+# rc_context puts matplotlib's settings back afterwards, so the animation below keeps the look of the live window.
+single, network = models  # the two names, in the order the models were made
+right = {name: accuracy(model, test_x, test_y) for name, model in models.items()}
+weights = {name: len(model.parameters()) for name, model in models.items()}
+print()
+with plt.rc_context():
+    for t in look.modes():
+        picture = plt.figure(figsize=(13, 8.2))
+        first = look.header(picture, "02  Autograd engine from scratch", f"{right[network]:.0%}",
+                            ["of unseen points called right by a small network,", f"against {right[single]:.0%} for one neuron drawing a straight line"],
+                            [f"{len(points)} practice points, made by a formula", f"{len(train_y)} to train on, {len(test_y)} held back",
+                             f"{weights[network]} weights against {weights[single]}", f"{STEPS} steps of Adam each",
+                             "every gradient worked out by engine.py"], t)
+        charts = picture.add_gridspec(1, 3, width_ratios=[1.12, 1, 1], left=0.065, right=0.975, top=first, bottom=0.15, wspace=0.14)
+
+        # The loss of both models, step by step.
+        ax = picture.add_subplot(charts[0])
+        for name, colour in ((single, t.mid), (network, t.accent)):
+            ax.plot(losses[name], color=colour, linewidth=1.8)
+            ax.text(STEPS + 10, losses[name][-1], f"{losses[name][-1]:.2f}", va="center", fontsize=10, fontfamily=look.FIGURES, color=t.ink)
+        ax.set_xlim(0, STEPS * 1.12)
+        ax.set_xticks(range(0, STEPS + 1, 100))
+        ax.set_ylim(0, 0.8)
+        ax.set_xlabel("Training step")
+        ax.set_ylabel("Loss (how wrong the guesses are)")
+        look.figures(ax)
+        look.title(ax, f"Fig 1  The loss over {STEPS} training steps",
+                   f"One neuron stalls at {losses[single][-1]:.2f},\nthe network gets down to {losses[network][-1]:.2f}", t,
+                   key=[(t.mid, "one neuron  "), (t.accent, "network")])
+
+        # Each model's map of the two crescents, with the points it never trained on.
+        ramp = LinearSegmentedColormap.from_list("ramp", [t.surface, t.pale])
+        words = {single: (f"Fig 2  One neuron, on {len(test_y)} unseen points",
+                          f"One neuron can only draw a straight\nline, and gets {right[single]:.0%} right",
+                          [(t.accent, "upper crescent  "), (t.ink, "lower crescent")]),
+                 network: (f"Fig 3  The network, on the same {len(test_y)} points",
+                           f"The network bends the line around\nthe crescents, and gets {right[network]:.0%} right",
+                           [(t.pale, "shaded where the model says lower crescent")])}
+        for place, name in enumerate(models, start=1):
+            chance = snapshots[name][-1][0].reshape(grid_a.shape)  # the model's map after the last step
+            ax = picture.add_subplot(charts[place])
+            ax.contourf(grid_a, grid_b, chance, levels=np.linspace(0, 1, 11), cmap=ramp, antialiased=False, zorder=0)
+            ax.contour(grid_a, grid_b, chance, levels=[0.5], colors=[t.ink], linewidths=1.6)
+            ax.scatter(*test_x[test_y == 0].T, s=34, color=t.accent, edgecolor=t.surface, linewidth=0.9, zorder=3)
+            ax.scatter(*test_x[test_y == 1].T, s=34, color=t.ink, edgecolor=t.surface, linewidth=0.9, zorder=3)
+            ax.set_xlim(grid_a.min(), grid_a.max())
+            ax.set_ylim(grid_b.min(), grid_b.max())
+            ax.set_xticks([])
+            ax.set_yticks([])
+            ax.grid(False)
+            tag, finding, key = words[name]
+            look.title(ax, tag, finding, t, key=key)
+
+        look.footer(picture, "Source: train.py. The points are practice data from scikit-learn's make_moons. Both models are trained with engine.py's gradients.", t)
+        look.save(picture, here / "result", t)
 
 hold = 12  # keep the last frame on screen for a moment
 animation = FuncAnimation(fig, lambda i: draw(min(i, n_snapshots - 1)), frames=n_snapshots + hold)

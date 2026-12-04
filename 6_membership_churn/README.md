@@ -8,7 +8,10 @@ list where the true answers are known.
 
 ## On real data: 7,043 telecom customers
 
-![Leavers reached, what the model relies on, and whether its percentages are honest](result_telco.png)
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="result_telco_dark.png">
+  <img src="result_telco.png" alt="Leavers reached by each way of choosing and at every budget, what the model relies on, and whether its percentages are honest">
+</picture>
 
 IBM's public Telco Customer Churn dataset: real customers of a phone and internet company, 26.5% of whom left.
 Every customer was scored by a model that never saw them in training (5-fold cross-validation).
@@ -43,7 +46,10 @@ python telco.py
 
 ### Result
 
-![Cancellers reached, what the model relies on, and whether its percentages are honest](result.png)
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="result_dark.png">
+  <img src="result.png" alt="Cancellers reached by each way of choosing and at every budget, what the model relies on, and whether its percentages are honest">
+</picture>
 
 Tested on 5,000 members the models never saw, 425 of whom cancelled:
 
@@ -66,7 +72,7 @@ Because the data is made up, the real reasons are written in `make_data.py`. The
 - It ranked **washes last month** and **months as a member** highest. Those are the two strongest real causes.
 - It picked up **declined cards** and **complaints**, which are rare but strong.
 - It gave **rainy days** zero weight. That column was put in as a trap: it has no effect on cancelling.
-- When the model says a member has a 30% chance of cancelling, about 30% of such members do (right-hand chart).
+- When the model says a member has a 30% chance of cancelling, about 30% of such members do (Fig 4 in the chart).
 
 ## The money estimate
 

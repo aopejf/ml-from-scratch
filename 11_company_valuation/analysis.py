@@ -6,22 +6,28 @@ Run the whole valuation, print the findings, and save everything the other files
 Writes:
     results.json   every number, for the Excel model, the web page and the tests
     data.js        the same numbers in a form the web page can load
-    result.png     the four charts in the README
+    result.png     the four charts in the README, and result_dark.png, the same charts for a dark page
     and copies the web page to docs/valuation/ so GitHub Pages serves it
 """
 
 import json
 import shutil
+import sys
+from datetime import date
 from pathlib import Path
 
 import matplotlib
 
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
+from matplotlib.colors import LinearSegmentedColormap
+from matplotlib.patches import Rectangle
 
 import valuation as v
 
 here = Path(__file__).parent
+sys.path.insert(0, str(here.parent / "_look"))
+import look
 r = v.run()
 h, a, base, capital, market, start = r["history"], r["assumptions"], r["base"], r["capital"], r["market"], r["start"]
 name = market["name"]
@@ -68,72 +74,124 @@ print(f"\n5. WHAT THE SHARE PRICE ASSUMES\n   To be worth ${base['price']:,.0f},
       f"   Today the market pays {r['ratios']['price_to_earnings']:.0f} times last year's profit.")
 
 # ---------------------------------------------------------------------------
-# Charts for the README
+# Charts for the README: result.png for a light page, result_dark.png for a dark one
 # ---------------------------------------------------------------------------
-INK, SOFT, GRID = "#0b0b0b", "#52514e", "#e1e0d9"
-BLUE, ORANGE, GREY = "#2a78d6", "#eb6834", "#c3c2b7"
-plt.rcParams.update({"font.family": "Segoe UI", "font.size": 10, "axes.edgecolor": GRID, "axes.labelcolor": SOFT,
-                     "xtick.color": SOFT, "ytick.color": SOFT, "axes.titleweight": "bold", "axes.titlesize": 11,
-                     "axes.titlelocation": "left", "axes.spines.top": False, "axes.spines.right": False})
-fig, axes = plt.subplots(2, 2, figsize=(14, 9.5))
-
-ax = axes[0, 0]
-years = [int(y) for y in h.fiscal_year] + [row["year"] for row in base["rows"]]
-sales = list(h.revenue / 1e9) + [row["revenue"] / 1e9 for row in base["rows"]]
-ax.bar(years[:len(h)], sales[:len(h)], color=BLUE, width=0.7, label="Reported")
-ax.bar(years[len(h):], sales[len(h):], color=GREY, width=0.7, label="Forecast")
-ax.set_ylabel("Sales, $ billions")
-ax.legend(frameon=False, loc="upper left")
-ax.set_xticks(years[1::3])
-ax.set_title("1. Sales: ten years reported, ten years forecast")
-
-ax = axes[0, 1]
+# The look (colours, type, the light and dark versions) lives in ../_look/look.py and is shared by every project.
+rows = base["rows"]
+years = [int(y) for y in h.fiscal_year] + [row["year"] for row in rows]
+sales = list(h.revenue / 1e9) + [row["revenue"] / 1e9 for row in rows]
 fcf = h.dropna(subset=["free_cash_flow"])
-ax.bar(fcf.fiscal_year, fcf.free_cash_flow / 1e9, color=BLUE, width=0.7)
-ax.bar([row["year"] for row in base["rows"]], [row["free_cash_flow"] / 1e9 for row in base["rows"]], color=GREY, width=0.7)
-ax.plot([row["year"] for row in base["rows"]], [row["present_value"] / 1e9 for row in base["rows"]], "o-", color=ORANGE, ms=4, lw=1.5)
-ax.annotate("worth in today's money", (base["rows"][-1]["year"], base["rows"][-1]["present_value"] / 1e9), textcoords="offset points",
-            xytext=(0, -16), ha="right", fontsize=9, color=SOFT)
-ax.set_ylabel("Free cash flow, $ billions")
-ax.set_xticks(years[1::3])
-ax.set_title("2. Free cash flow, and what the forecast years are worth today")
-
-ax = axes[1, 0]
-parts = [("Ten years\nof cash", base["forecast_present"]), ("Everything\nafter", base["terminal_present"]), ("Less debt", -start["debt"]),
-         ("Plus cash", start["cash"]), ("Worth to\nshareholders", base["equity_value"]), ("What the\nmarket pays", r["ratios"]["market_value"])]
-level = 0
-for k, (label, value) in enumerate(parts):
-    if k >= 4:
-        ax.bar(k, value / 1e9, color=BLUE if k == 4 else ORANGE, width=0.7)
-        top = value
-    else:
-        ax.bar(k, value / 1e9, bottom=level / 1e9, color=GREY, width=0.7)
-        level += value
-        top = max(level, level - value)
-    ax.text(k, top / 1e9 + 6, bn(abs(value)), ha="center", fontsize=9, color=INK)
-ax.set_xticks(range(len(parts)), [p[0] for p in parts], fontsize=9)
-ax.set_ylabel("$ billions")
-ax.set_title("3. Adding it up: the model against the market")
-
-ax = axes[1, 1]
+ahead = [row["year"] for row in rows]
+cash = [row["free_cash_flow"] / 1e9 for row in rows]
+today = [row["present_value"] / 1e9 for row in rows]
 grid = s["value_per_share"]
-image = ax.imshow(grid, cmap="Blues", aspect="auto")
-for y, line in enumerate(grid):
-    for x, value in enumerate(line):
-        middle = y == len(grid) // 2 and x == len(line) // 2
-        ax.text(x, y, f"${value:,.0f}", ha="center", va="center", fontsize=10, fontweight="bold" if middle else "normal",
-                color="white" if image.norm(value) > 0.55 else INK)
-ax.set_xticks(range(len(s["terminal_growths"])), [f"{g:.1%}" for g in s["terminal_growths"]])
-ax.set_yticks(range(len(s["waccs"])), [f"{w:.1%}" for w in s["waccs"]])
-ax.set_xlabel("Growth for ever after year ten")
-ax.set_ylabel("Return investors require (WACC)")
-ax.set_title(f"4. Value per share under other assumptions (price today: ${base['price']:,.0f})")
-for side in ax.spines.values():
-    side.set_visible(False)
+cells = [value for line in grid for value in line]
+priced = date.fromisoformat(market["price_date"])
+in_billions = lambda value, _: f"${value:,.0f}bn" if value else "$0"
+plain = lambda words: words.replace("$", r"\$")  # two dollar signs on one line would otherwise be read as mathematics
 
-fig.suptitle(f"What is {name} worth? A discounted cash flow valuation from its filed accounts", x=0.01, ha="left", fontsize=14, fontweight="bold")
-fig.tight_layout(rect=(0, 0, 1, 0.97))
-fig.savefig(here / "result.png", dpi=130)
+for t in look.modes():
+    fig = plt.figure(figsize=(13, 12.4))
+    first = look.header(fig, "11  Company valuation", f"${base['value_per_share']:,.0f}",
+                        [f"a share is what {name}'s forecast cash is worth,", f"against a share price of ${base['price']:,.0f}"],
+                        [f"{name} ({market['ticker']})", f"{len(h)} years of real filed accounts",
+                         f"financial years {years[0]} to {years[len(h) - 1]}", f"share price of {priced.day} {priced:%b %Y}",
+                         "a worked method, not advice"], t)
+    top = fig.add_gridspec(1, 2, width_ratios=[5, 7], left=0.06, right=0.975, top=first, bottom=0.47, wspace=0.2)
+    low = fig.add_gridspec(1, 2, width_ratios=[7, 5], left=0.06, right=0.975, top=0.322, bottom=0.08, wspace=0.2)
+
+    # Sales: the years the company has reported, then the forecast.
+    ax = fig.add_subplot(top[0])
+    ax.bar(years[:len(h)], sales[:len(h)], color=t.ink, width=0.62)
+    ax.bar(years[len(h):], sales[len(h):], color=t.pale, width=0.62)
+    for at in (len(h) - 1, len(years) - 1):  # the last year reported and the last year forecast, each above its own bar
+        ax.annotate(f"${sales[at]:,.0f}bn", (years[at] + 0.31, sales[at]), textcoords="offset points", xytext=(0, 4), va="bottom", ha="right",
+                    fontsize=10, fontfamily=look.FIGURES, color=t.ink)
+    ax.set_xticks(years[1::3])
+    ax.set_xlim(years[0] - 0.8, years[-1] + 0.8)
+    ax.set_ylim(0, max(sales) * 1.1)
+    ax.yaxis.set_major_formatter(in_billions)
+    ax.set_ylabel("Sales in each financial year")
+    look.figures(ax)
+    look.title(ax, "Fig 1  Sales, reported and forecast",
+               plain(f"Sales rose from ${sales[0]:,.0f}bn to ${sales[len(h) - 1]:,.0f}bn in {years[len(h) - 1] - years[0]} years.\n"
+                     f"The forecast slows growth from {rows[0]['growth']:.1%} to {rows[-1]['growth']:.1%}"), t,
+               key=[(t.ink, "reported"), (t.pale, "forecast")])
+
+    # Free cash flow: reported, then forecast, and how much of each forecast year survives discounting.
+    ax = fig.add_subplot(top[1])
+    ax.bar(fcf.fiscal_year, fcf.free_cash_flow / 1e9, color=t.ink, width=0.62)
+    ax.bar(ahead, cash, color=t.pale, width=0.62)
+    ax.bar(ahead, today, color=t.accent, width=0.62)
+    beside = ahead[-1] + 0.75
+    for level, words in [(cash[-1], f"forecast for {ahead[-1]}"), (today[-1], "in today's money")]:  # the last year, labelled beside its bar
+        ax.annotate(f"${level:.1f}bn", (beside, level), textcoords="offset points", xytext=(0, 0), va="center", fontsize=10.5,
+                    fontfamily=look.FIGURES, color=t.ink, bbox=dict(fc=t.surface, ec="none", pad=3))  # a grid line may run behind it
+        ax.annotate(words, (beside, level), textcoords="offset points", xytext=(0, -9), va="top", fontsize=9.5, color=t.quiet)
+    ax.set_xticks(years[1::3])
+    ax.set_xlim(years[1] - 0.8, ahead[-1] + 5.2)
+    ax.yaxis.set_major_formatter(in_billions)
+    ax.set_ylabel("Free cash flow in each financial year")
+    look.figures(ax)
+    look.title(ax, "Fig 2  Free cash flow, and what waiting costs",
+               plain(f"Cash forecast for {ahead[-1]} is ${cash[-1]:.1f}bn. Discounted\nat {a['wacc']:.1%} a year, it is worth ${today[-1]:.1f}bn today"), t,
+               key=[(t.ink, "reported"), (t.pale, "forecast"), (t.accent, "what the forecast is worth in today's money")])
+
+    # Adding it up: the pieces, what they come to for shareholders, and what the market pays.
+    ax = fig.add_subplot(low[0])
+    parts = [("Ten years\nof cash", base["forecast_present"]), ("Everything\nafter", base["terminal_present"]), ("Less\ndebt", -start["debt"]),
+             ("Plus\ncash", start["cash"]), ("Worth to\nshareholders", base["equity_value"]), ("What the\nmarket pays", r["ratios"]["market_value"])]
+    level = 0
+    for k, (label, value) in enumerate(parts):
+        if k >= 4:
+            ax.bar(k, value / 1e9, color=t.ink if k == 4 else t.accent, width=0.5)
+            peak, words = value, bn(value)
+        else:
+            ax.bar(k, value / 1e9, bottom=level / 1e9, color=t.mid, width=0.5)
+            level += value
+            peak, words = max(level, level - value), bn(value) if k == 0 else ("+" if value > 0 else "-") + bn(abs(value))
+            ax.plot([k + 0.25, k + 0.75], [level / 1e9, level / 1e9], color=t.quiet, lw=0.8)  # carries the running total to the next bar
+        ax.annotate(words, (k, peak / 1e9), textcoords="offset points", xytext=(0, 5), ha="center", va="bottom", fontsize=10,
+                    fontfamily=look.FIGURES, color=t.ink)
+    ax.set_xticks(range(len(parts)), [label for label, _ in parts])
+    ax.set_xlim(-0.6, len(parts) - 0.4)
+    ax.set_ylim(0, r["ratios"]["market_value"] / 1e9 * 1.1)
+    ax.yaxis.set_major_formatter(in_billions)
+    ax.set_ylabel("Value in today's money")
+    look.figures(ax)
+    for label in ax.get_xticklabels():
+        label.set_fontfamily(look.WORDS)
+    look.title(ax, "Fig 3  Adding it up",
+               plain(f"The model finds {bn(base['equity_value'])} for shareholders.\nThe market pays {r['ratios']['market_value'] / base['equity_value']:.1f} times as much"), t,
+               key=[(t.mid, "the pieces"), (t.ink, "the model's answer"), (t.accent, "the market's")])
+
+    # The same sum under other assumptions, as a grid of figures. The further a cell's grey is from the page, the higher its value.
+    ax = fig.add_subplot(low[1])
+    ramp = LinearSegmentedColormap.from_list("ramp", [t.surface, t.pale])
+    for y, line in enumerate(grid):
+        for x, value in enumerate(line):
+            shade = 0.15 + 0.85 * (value - min(cells)) / (max(cells) - min(cells))
+            ax.add_patch(Rectangle((x - 0.5, y - 0.5), 1, 1, facecolor=ramp(shade), edgecolor=t.surface, linewidth=2))
+            ax.text(x, y, f"${value:,.0f}", ha="center", va="center", fontsize=10.5, fontfamily=look.FIGURES, color=t.ink)
+    x = min(range(len(s["terminal_growths"])), key=lambda k: abs(s["terminal_growths"][k] - a["terminal_growth"]))
+    y = min(range(len(s["waccs"])), key=lambda k: abs(s["waccs"][k] - a["wacc"]))
+    ax.add_patch(Rectangle((x - 0.5, y - 0.5), 1, 1, facecolor="none", edgecolor=t.accent, linewidth=2, zorder=3))
+    ax.set_xlim(-0.5, len(grid[0]) - 0.5)
+    ax.set_ylim(len(grid) - 0.5, -0.5)
+    ax.set_xticks(range(len(s["terminal_growths"])), [f"{g:.1%}" for g in s["terminal_growths"]])
+    ax.set_yticks(range(len(s["waccs"])), [f"{w:.1%}" for w in s["waccs"]])
+    ax.tick_params(length=0, pad=6)
+    ax.grid(False)
+    ax.spines["bottom"].set_visible(False)
+    ax.set_xlabel("Growth for ever after year ten")
+    ax.set_ylabel("Return investors require (WACC)")
+    look.figures(ax)
+    look.title(ax, "Fig 4  Value per share under other assumptions",
+               plain(f"Every case lands between ${min(cells):,.0f} and ${max(cells):,.0f}\na share. The share price is ${base['price']:,.0f}"), t,
+               key=[(t.accent, "the base case"), (t.pale, "the highest values")])
+
+    look.footer(fig, f"Source: results.json, written by analysis.py from {', '.join(market['sources'])}. The assumptions are the author's. Not advice.", t)
+    look.save(fig, here / "result", t)
 
 # The copy the website serves at .../valuation/
 site = here.parent / "docs" / "valuation"
